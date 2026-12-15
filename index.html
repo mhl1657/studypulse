@@ -544,25 +544,43 @@
           </div>
         </div>
 
-        <!-- Real Multi-User Live Backend (Optional Supabase Config for Vercel) -->
-        <div class="md:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3">
+        <!-- Contact, Complaint, Suggestion & Report Segment -->
+        <div class="md:col-span-2 bg-white/90 dark:bg-slate-900/80 rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-6 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="font-bold text-base flex items-center gap-2">
-              <i data-lucide="globe" class="w-5 h-5 text-violet-500"></i> রিয়েল মাল্টি-ইউজার লাইভ রুম সেটআপ (Vercel + Supabase)
-            </h2>
-            <span id="supabaseStatusTag" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">লোকাল মোড চালু</span>
+            <div>
+              <h2 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="message-square-warning" class="w-5 h-5 text-rose-500"></i> যোগাযোগ, অভিযোগ ও পরামর্শ
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">অ্যাপে কোনো সমস্যা পেলে, অভিযোগ থাকলে বা নতুন কোনো পরামর্শ দিতে চাইলে এখান থেকে রিপোর্ট করুন।</p>
+            </div>
           </div>
-          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Vercel-এ লাইভ করার পর অন্য ডিভাইসের মানুষদের সাথে রিয়েল-টাইম লাইভ রুম সিঙ্ক করতে চাইলে ফ্রি Supabase প্রজেক্টের URL ও Anon Key এখানে বসাতে পারেন (না বসালেও অ্যাপ সম্পূর্ণ কাজ করবে)।
-          </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <input id="sbUrlInput" type="url" placeholder="https://your-project.supabase.co" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-            <input id="sbKeyInput" type="text" placeholder="Supabase Anon Public Key" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="saveSupabaseBtn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-semibold transition">সেভ ও কানেক্ট করুন</button>
-            <button id="clearSupabaseBtn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium transition">রিসেট (লোকাল মোড)</button>
-          </div>
+          <form id="userReportForm" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="reportTypeSelect" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">বিষয়ের ধরন</label>
+                <select id="reportTypeSelect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="সমস্যা / বাগ রিপোর্ট">সমস্যা / বাগ রিপোর্ট</option>
+                  <option value="অভিযোগ">অভিযোগ</option>
+                  <option value="পরামর্শ">পরামর্শ</option>
+                  <option value="তথ্য / জিজ্ঞাসা">তথ্য / জিজ্ঞাসা</option>
+                </select>
+              </div>
+              <div>
+                <label for="reportContactInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">আপনার নাম / যোগাযোগ (ঐচ্ছিক)</label>
+                <input id="reportContactInput" type="text" placeholder="নাম, ইমেইল বা মোবাইল নাম্বার" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <div>
+              <label for="reportMessageInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">বিস্তারিত বিবরণ</label>
+              <textarea id="reportMessageInput" rows="3" required placeholder="কী সমস্যা হচ্ছে বা আপনার পরামর্শটি বিস্তারিত লিখুন..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <span id="reportStatusMsg" class="text-xs text-emerald-600 dark:text-emerald-400 font-medium hidden"></span>
+              <button id="submitReportBtn" type="submit" class="ml-auto px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition flex items-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i> রিপোর্ট করুন
+              </button>
+            </div>
+          </form>
         </div>
       </div>
     </section>
@@ -1071,6 +1089,10 @@
     function toggleTimer() {
       if (state.isRunning) {
         stopTimerInterval();
+        if (state.inLiveRoom && document.getElementById('autoLiveToggle').checked) {
+          state.inLiveRoom = false;
+          broadcastLivePresence();
+        }
         renderTimerUI();
         return;
       }
@@ -1601,7 +1623,7 @@
         const rows = await res.json();
         const now = Date.now();
         const remotePeers = rows
-          .filter(r => now - new Date(r.updated_at).getTime() < 1000 * 60 * 15)
+          .filter(r => now - new Date(r.updated_at).getTime() < 45000)
           .map(r => ({
             id: r.user_id,
             name: r.display_name,
@@ -1898,7 +1920,23 @@
     setInterval(() => {
       if (state.activeTab === 'live') renderLiveRoom();
       if (state.inLiveRoom) broadcastLivePresence();
-    }, 30000);
+    }, 15000);
+
+    window.addEventListener('beforeunload', () => {
+      if (!state.inLiveRoom || !state.currentUser || state.currentUser.isGuest) return;
+      const { url, anonKey } = state.supabaseConfig || {};
+      if (!url || !anonKey || !url.startsWith('https://')) return;
+      const base = url.replace(/\/$/, '');
+      const headers = { 'apikey': anonKey };
+      if (anonKey.startsWith('eyJ')) headers['Authorization'] = `Bearer ${anonKey}`;
+      try {
+        fetch(`${base}/rest/v1/live_room?user_id=eq.${encodeURIComponent(state.currentUser.id)}`, {
+          method: 'DELETE',
+          headers,
+          keepalive: true
+        });
+      } catch (e) {}
+    });
 
     // =========================================================================
     // PDF REPORT GENERATION (NATIVE BENGALI + ENGLISH VIA HIGH-DPI CANVAS + JSPDF)
@@ -2299,6 +2337,10 @@
       document.getElementById('startPauseBtn').addEventListener('click', toggleTimer);
       document.getElementById('resetTimerBtn').addEventListener('click', () => {
         loadPhase(state.phase);
+        if (state.inLiveRoom && document.getElementById('autoLiveToggle').checked) {
+          state.inLiveRoom = false;
+          broadcastLivePresence();
+        }
         showToast('টাইমার রিসেট করা হয়েছে।');
       });
       document.getElementById('saveSessionBtn').addEventListener('click', () => {
@@ -2486,45 +2528,52 @@
         reader.readAsText(file);
       });
 
-      // Supabase Config
-      document.getElementById('sbUrlInput').value = state.supabaseConfig.url || '';
-      document.getElementById('sbKeyInput').value = state.supabaseConfig.anonKey || '';
-      updateSupabaseBadge();
+      // User Report / Contact / Complaint / Suggestion Form
+      document.getElementById('userReportForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const type = document.getElementById('reportTypeSelect').value;
+        const contactInput = document.getElementById('reportContactInput').value.trim();
+        const message = document.getElementById('reportMessageInput').value.trim();
+        if (!message) return;
 
-      document.getElementById('saveSupabaseBtn').addEventListener('click', () => {
-        const url = document.getElementById('sbUrlInput').value.trim();
-        const anonKey = document.getElementById('sbKeyInput').value.trim();
-        if (!url.startsWith('https://') || !anonKey) {
-          showToast('সঠিক https:// Supabase URL এবং Anon Key দিন।', 'error');
-          return;
+        const senderName = contactInput || ((state.currentUser && !state.currentUser.isGuest) ? `${state.currentUser.name} (${state.currentUser.email})` : 'গেস্ট ব্যবহারকারী');
+        const btn = document.getElementById('submitReportBtn');
+        const statusEl = document.getElementById('reportStatusMsg');
+        btn.disabled = true;
+        statusEl.classList.add('hidden');
+
+        let sentToServer = false;
+        const { url, anonKey } = state.supabaseConfig || {};
+        if (url && anonKey && url.startsWith('https://')) {
+          const base = url.replace(/\/$/, '');
+          const headers = { 'apikey': anonKey, 'Content-Type': 'application/json' };
+          if (anonKey.startsWith('eyJ')) headers['Authorization'] = `Bearer ${anonKey}`;
+          try {
+            const res = await fetch(`${base}/rest/v1/user_reports`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({
+                report_type: type,
+                sender_info: senderName,
+                message: message
+              })
+            });
+            if (res.ok) sentToServer = true;
+          } catch (err) {}
         }
-        state.supabaseConfig = { url, anonKey };
-        storage.set('sp_supabase', state.supabaseConfig);
-        updateSupabaseBadge();
-        startSupabasePolling();
-        showToast('Supabase লাইভ সিঙ্ক কানেক্ট করা হয়েছে!', 'success');
-      });
 
-      document.getElementById('clearSupabaseBtn').addEventListener('click', () => {
-        state.supabaseConfig = { url: '', anonKey: '' };
-        storage.set('sp_supabase', state.supabaseConfig);
-        document.getElementById('sbUrlInput').value = '';
-        document.getElementById('sbKeyInput').value = '';
-        if (state.supabasePollTimer) clearInterval(state.supabasePollTimer);
-        state.livePeers = [];
-        updateSupabaseBadge();
-        renderLiveRoom();
-        showToast('লোকাল মোডে ফিরে যাওয়া হয়েছে।');
-      });
-    }
+        const localReports = storage.get('sp_user_reports', []);
+        localReports.unshift({ id: 'rep_' + Date.now(), type, senderName, message, createdAt: new Date().toISOString() });
+        storage.set('sp_user_reports', localReports);
 
-    function updateSupabaseBadge() {
-      const hasSb = Boolean(state.supabaseConfig && state.supabaseConfig.url && state.supabaseConfig.anonKey);
-      const tag = document.getElementById('supabaseStatusTag');
-      tag.textContent = hasSb ? 'Supabase কানেক্টেড' : 'লোকাল মোড চালু';
-      tag.className = hasSb
-        ? 'text-xs px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold'
-        : 'text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium';
+        document.getElementById('reportMessageInput').value = '';
+        btn.disabled = false;
+        statusEl.textContent = sentToServer
+          ? 'ধন্যবাদ! আপনার রিপোর্টটি অ্যাডমিনের কাছে সফলভাবে পাঠানো হয়েছে।'
+          : 'ধন্যবাদ! আপনার রিপোর্টটি সংরক্ষিত হয়েছে।';
+        statusEl.classList.remove('hidden');
+        showToast('রিপোর্ট সফলভাবে পাঠানো হয়েছে!', 'success');
+      });
     }
 
     function startSupabasePolling() {
