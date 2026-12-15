@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyPulse — পড়ালেখা ট্র্যাকার ও লাইভ স্টাডি রুম</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Bengali"', '"Inter"', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Bengali', 'Inter', system-ui, sans-serif;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .timer-ring-progress {
+      transition: stroke-dashoffset 0.35s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-dot {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="book-open-check" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <span class="font-bold text-base sm:text-lg tracking-tight block">StudyPulse</span>
+          <span class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">পড়ালেখা ট্র্যাকার ও লাইভ রুম</span>
+        </div>
+      </div>
+
+      <!-- Desktop Tabs -->
+      <nav class="hidden md:flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl gap-1" aria-label="Primary">
+        <button data-tab="timer" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="timer" class="w-4 h-4"></i> টাইমার
+        </button>
+        <button data-tab="calendar" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i> ক্যালেন্ডার
+        </button>
+        <button data-tab="live" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span> লাইভ রুম
+        </button>
+        <button data-tab="settings" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="file-text" class="w-4 h-4"></i> রিপোর্ট ও সেটিংস
+        </button>
+      </nav>
+
+      <!-- Right Actions -->
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" title="ডার্ক/লাইট মোড" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+        </button>
+        <button id="userMenuBtn" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-sm font-medium">
+          <span id="userAvatarBadge" class="w-6 h-6 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 flex items-center justify-center text-xs font-bold">G</span>
+          <span id="userNameLabel" class="max-w-[90px] sm:max-w-[130px] truncate">গেস্ট</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Bottom-Style Strip inside Header -->
+    <div class="md:hidden border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex justify-around bg-white dark:bg-slate-900">
+      <button data-tab="timer" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5">
+        <i data-lucide="timer" class="w-4 h-4"></i> টাইমার
+      </button>
+      <button data-tab="calendar" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i> ক্যালেন্ডার
+      </button>
+      <button data-tab="live" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5">
+        <i data-lucide="users" class="w-4 h-4"></i> লাইভ রুম
+      </button>
+      <button data-tab="settings" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5">
+        <i data-lucide="file-text" class="w-4 h-4"></i> রিপোর্ট
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-6 pb-16">
+    <!-- ================= TAB 1: TIMER ================= -->
+    <section id="tab-timer" class="tab-panel space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Pomodoro & Stopwatch Card -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-7 flex flex-col items-center">
+          <!-- Mode Switcher: Pomodoro vs Stopwatch -->
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
+              <button id="modePomodoroBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">পোমোডোরো</button>
+              <button id="modeStopwatchBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">ফ্রি স্টপওয়াচ</button>
+            </div>
+            <button id="openCustomPresetBtn" class="text-xs sm:text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> কাস্টম সিস্টেম তৈরি
+            </button>
+          </div>
+
+          <!-- Presets Strip (Visible in Pomodoro Mode) -->
+          <div id="presetsContainer" class="w-full flex flex-wrap gap-2 mb-5 justify-center"></div>
+
+          <!-- Phase Selector (Focus / Short Break / Long Break) -->
+          <div id="phaseSelector" class="flex items-center gap-2 mb-6">
+            <button data-phase="focus" class="phase-btn px-3 py-1 rounded-full text-xs font-semibold transition">ফোকাস</button>
+            <button data-phase="shortBreak" class="phase-btn px-3 py-1 rounded-full text-xs font-semibold transition">শর্ট ব্রেক</button>
+            <button data-phase="longBreak" class="phase-btn px-3 py-1 rounded-full text-xs font-semibold transition">লং ব্রেক</button>
+          </div>
+
+          <!-- Circular Timer Ring -->
+          <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center mb-6">
+            <svg class="w-full h-full" viewBox="0 0 240 240">
+              <circle cx="120" cy="120" r="106" fill="none" stroke="currentColor" class="text-slate-200 dark:text-slate-800" stroke-width="10"></circle>
+              <circle id="timerRing" cx="120" cy="120" r="106" fill="none" stroke="currentColor" class="text-indigo-600 dark:text-indigo-400 timer-ring-progress" stroke-width="10" stroke-linecap="round" stroke-dasharray="666.02" stroke-dashoffset="0"></circle>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <span id="timerPhaseLabel" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">ফোকাস সেশন</span>
+              <div id="timerDisplay" class="text-5xl sm:text-6xl font-extrabold tabular-nums tracking-tight">25:00</div>
+              <span id="timerSubStatus" class="text-xs text-slate-500 dark:text-slate-400 mt-2">শুরু করতে প্রস্তুত</span>
+            </div>
+          </div>
+
+          <!-- Optional Subject Input -->
+          <div class="w-full max-w-md mb-5">
+            <label for="subjectInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
+              কোন বিষয় পড়ছেন? <span class="text-slate-400">(সম্পূর্ণ ঐচ্ছিক — না লিখলেও চলবে)</span>
+            </label>
+            <div class="relative">
+              <input id="subjectInput" type="text" placeholder="যেমন: পদার্থবিজ্ঞান, গণিত, বা ফাঁকা রাখুন..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="clearSubjectBtn" title="মুছুন" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-3 w-full">
+            <button id="startPauseBtn" class="px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2">
+              <i data-lucide="play" class="w-5 h-5"></i> <span>শুরু করুন</span>
+            </button>
+            <button id="resetTimerBtn" class="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium text-sm transition flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> রিসেট
+            </button>
+            <button id="saveSessionBtn" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm transition flex items-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> সেশন সেভ করুন
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Daily Stats, Ambient Sound & Quick Tasks -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Today Summary Card -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="flame" class="w-5 h-5 text-amber-500"></i> আজকের পড়াশোনা
+              </h2>
+              <button id="quickPdfBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition flex items-center gap-1">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> আজকের PDF
+              </button>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-4">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">মোট সময়</div>
+                <div id="todayTotalDisplay" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums mt-0.5">0m</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">সেশন</div>
+                <div id="todaySessionsDisplay" class="text-lg font-extrabold tabular-nums mt-0.5">0</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">স্ট্রিক</div>
+                <div id="streakDisplay" class="text-lg font-extrabold text-amber-500 tabular-nums mt-0.5">0 দিন</div>
+              </div>
+            </div>
+            <!-- Goal Progress -->
+            <div>
+              <div class="flex justify-between text-xs mb-1.5">
+                <span class="text-slate-500 dark:text-slate-400">দৈনিক লক্ষ্য (<span id="dailyGoalLabel">4 ঘণ্টা</span>)</span>
+                <span id="dailyGoalPercent" class="font-semibold text-indigo-600 dark:text-indigo-400">0%</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="dailyGoalBar" class="h-full bg-indigo-600 dark:bg-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ambient Focus Sound -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-bold text-sm flex items-center gap-2">
+                <i data-lucide="headphones" class="w-4 h-4 text-indigo-500"></i> ফোকাস সাউন্ড ও অ্যালার্ট
+              </h2>
+              <label class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 cursor-pointer">
+                <input id="chimeToggle" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+                অ্যালার্ম সাউন্ড
+              </label>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-sound="off" class="sound-btn px-2.5 py-2 rounded-xl border text-xs font-medium transition">বন্ধ</button>
+              <button data-sound="rain" class="sound-btn px-2.5 py-2 rounded-xl border text-xs font-medium transition">বৃষ্টির শব্দ</button>
+              <button data-sound="brown" class="sound-btn px-2.5 py-2 rounded-xl border text-xs font-medium transition">ডিপ ফোকাস</button>
+            </div>
+          </div>
+
+          <!-- Session Checklist -->
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+            <h2 class="font-bold text-sm flex items-center gap-2 mb-3">
+              <i data-lucide="list-checks" class="w-4 h-4 text-emerald-500"></i> আজকের পড়াশোনার টাস্ক
+            </h2>
+            <form id="taskForm" class="flex gap-2 mb-3">
+              <input id="taskInput" type="text" placeholder="নতুন টাস্ক লিখুন..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">যোগ</button>
+            </form>
+            <ul id="taskList" class="space-y-2 max-h-44 overflow-y-auto"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: CALENDAR ================= -->
+    <section id="tab-calendar" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Calendar Grid -->
+        <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="calendarMonthTitle" class="text-lg font-bold">ডিসেম্বর ২০২৬</h2>
+            <div class="flex items-center gap-1.5">
+              <button id="prevMonthBtn" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+              </button>
+              <button id="todayMonthBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition">আজ</button>
+              <button id="nextMonthBtn" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 mb-2">
+            <div>রবি</div><div>সোম</div><div>মঙ্গল</div><div>বুধ</div><div>বৃহঃ</div><div>শুক্র</div><div>শনি</div>
+          </div>
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+          <!-- Heatmap Legend -->
+          <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span>কোনো তারিখে ক্লিক করে বিস্তারিত ও PDF দেখুন</span>
+            <div class="flex items-center gap-1.5">
+              <span>কম</span>
+              <span class="w-3.5 h-3.5 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"></span>
+              <span class="w-3.5 h-3.5 rounded bg-indigo-100 dark:bg-indigo-950"></span>
+              <span class="w-3.5 h-3.5 rounded bg-indigo-300 dark:bg-indigo-800"></span>
+              <span class="w-3.5 h-3.5 rounded bg-indigo-600"></span>
+              <span>বেশি</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selected Day Details -->
+        <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 flex flex-col">
+          <div class="flex items-start justify-between gap-2 mb-4">
+            <div>
+              <span class="text-xs text-slate-500 dark:text-slate-400">নির্বাচিত তারিখ</span>
+              <h3 id="selectedDateHeading" class="text-lg font-bold">আজ</h3>
+            </div>
+            <div class="text-right">
+              <span class="text-xs text-slate-500 dark:text-slate-400">মোট পড়াশোনা</span>
+              <div id="selectedDateTotal" class="text-xl font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">0m</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mb-4">
+            <button id="selectedDatePdfBtn" class="flex-1 px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="file-down" class="w-4 h-4"></i> এই দিনের PDF রিপোর্ট
+            </button>
+            <button id="openManualLogBtn" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-semibold transition flex items-center gap-1">
+              <i data-lucide="plus" class="w-4 h-4"></i> ম্যানুয়াল যোগ
+            </button>
+          </div>
+
+          <div class="flex-1">
+            <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">সেশন তালিকা</h4>
+            <div id="selectedDateSessions" class="space-y-2.5 max-h-80 overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: LIVE STUDY ROOM ================= -->
+    <section id="tab-live" class="tab-panel hidden space-y-5">
+      <!-- Live Room Header Banner -->
+      <div class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+            <span id="liveCountBadge" class="text-xs font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">0 জন এখন লাইভে পড়ছেন</span>
+            <span id="liveSyncModeBadge" class="text-[11px] bg-black/20 px-2 py-0.5 rounded-full">ডেমো + লোকাল মোড</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold">একসাথে লাইভ স্টাডি রুম</h2>
+          <p class="text-indigo-100 text-sm mt-0.5">দেখুন কে কে এখন মনোযোগ দিয়ে পড়ছেন এবং নিজেও লাইভে যোগ দিন।</p>
+        </div>
+        <div id="liveActionArea" class="shrink-0"></div>
+      </div>
+
+      <!-- Guest Lock Notice (Shown only if Guest) -->
+      <div id="guestLiveNotice" class="hidden bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <i data-lucide="lock" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+          <div class="text-sm">
+            <p class="font-semibold text-amber-900 dark:text-amber-200">আপনি বর্তমানে গেস্ট মোডে আছেন</p>
+            <p class="text-amber-700 dark:text-amber-300 text-xs mt-0.5">লাইভ রুমে নিজের নাম দেখাতে এবং অন্যদের সাথে একসাথে পড়তে যেকোনো ইমেইল দিয়ে ফ্রি অ্যাকাউন্ট খুলুন।</p>
+          </div>
+        </div>
+        <button id="guestUpgradeBtn" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold shrink-0 transition">
+          অ্যাকাউন্ট খুলুন
+        </button>
+      </div>
+
+      <!-- Live Room Controls for Logged-in Users -->
+      <div id="liveUserControls" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-sm font-semibold">আপনার লাইভ স্ট্যাটাস:</span>
+          <select id="liveStatusSelect" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm">
+            <option value="focus">মনোযোগ দিয়ে পড়ছি</option>
+            <option value="break">ছোট ব্রেকে আছি</option>
+          </select>
+          <input id="liveSubjectInput" type="text" placeholder="বিষয় (ঐচ্ছিক)" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm w-44" />
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+          <input id="autoLiveToggle" type="checkbox" checked class="rounded text-indigo-600 focus:ring-indigo-500" />
+          টাইমার চালু করলেই অটো লাইভ হোন
+        </label>
+      </div>
+
+      <!-- Live Learners Grid -->
+      <div id="liveRoomGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ================= TAB 4: REPORT & SETTINGS ================= -->
+    <section id="tab-settings" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- PDF Report Export Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+          <h2 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="file-text" class="w-5 h-5 text-indigo-500"></i> PDF রিপোর্ট জেনারেটর
+          </h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400">যেকোনো নির্দিষ্ট দিনের সারাদিনের পড়াশোনার হিসাব সুন্দর PDF হিসেবে ডাউনলোড করুন।</p>
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="flex-1 min-w-[160px]">
+              <label for="pdfDateInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">তারিখ নির্বাচন করুন</label>
+              <input id="pdfDateInput" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <button id="generateCustomDatePdfBtn" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="download" class="w-4 h-4"></i> PDF ডাউনলোড
+            </button>
+          </div>
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <button id="generateMonthlyPdfBtn" class="w-full px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-sm font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="calendar-range" class="w-4 h-4"></i> চলতি মাসের সারসংক্ষেপ PDF ডাউনলোড
+            </button>
+          </div>
+        </div>
+
+        <!-- Goal & Data Preferences -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-4">
+          <h2 class="font-bold text-base flex items-center gap-2">
+            <i data-lucide="target" class="w-5 h-5 text-emerald-500"></i> দৈনিক লক্ষ্য ও ডেটা ব্যাকআপ
+          </h2>
+          <div>
+            <label for="dailyGoalInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">দৈনিক পড়াশোনার লক্ষ্য (ঘণ্টা)</label>
+            <div class="flex gap-2">
+              <input id="dailyGoalInput" type="number" min="0.5" max="20" step="0.5" value="4" class="w-28 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+              <button id="saveGoalBtn" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">সেভ করুন</button>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap gap-2">
+            <button id="exportJsonBtn" class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition flex items-center gap-1.5">
+              <i data-lucide="download-cloud" class="w-4 h-4"></i> ব্যাকআপ ডাউনলোড (JSON)
+            </button>
+            <label class="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer">
+              <i data-lucide="upload-cloud" class="w-4 h-4"></i> ব্যাকআপ রিস্টোর
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Real Multi-User Live Backend (Optional Supabase Config for Vercel) -->
+        <div class="md:col-span-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-bold text-base flex items-center gap-2">
+              <i data-lucide="globe" class="w-5 h-5 text-violet-500"></i> রিয়েল মাল্টি-ইউজার লাইভ রুম সেটআপ (Vercel + Supabase)
+            </h2>
+            <span id="supabaseStatusTag" class="text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium">লোকাল মোড চালু</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Vercel-এ লাইভ করার পর অন্য ডিভাইসের মানুষদের সাথে রিয়েল-টাইম লাইভ রুম সিঙ্ক করতে চাইলে ফ্রি Supabase প্রজেক্টের URL ও Anon Key এখানে বসাতে পারেন (না বসালেও অ্যাপ সম্পূর্ণ কাজ করবে)।
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input id="sbUrlInput" type="url" placeholder="https://your-project.supabase.co" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            <input id="sbKeyInput" type="text" placeholder="Supabase Anon Public Key" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="saveSupabaseBtn" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm font-semibold transition">সেভ ও কানেক্ট করুন</button>
+            <button id="clearSupabaseBtn" class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs sm:text-sm font-medium transition">রিসেট (লোকাল মোড)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= AUTH MODAL ================= -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 shadow-xl relative">
+      <button id="closeAuthModalBtn" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <div class="flex items-center gap-2.5 mb-4">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+          <i data-lucide="book-open-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h2 class="font-bold text-lg">StudyPulse-এ স্বাগতম</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">যেকোনো ইমেইল দিয়ে অ্যাকাউন্ট খুলুন অথবা গেস্ট হিসেবে চালান</p>
+        </div>
+      </div>
+
+      <!-- Current Account Info (if logged in) -->
+      <div id="loggedInProfileBox" class="hidden mb-4 p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900 space-y-2">
+        <div class="text-sm font-bold" id="profileBoxName"></div>
+        <div class="text-xs text-slate-600 dark:text-slate-300" id="profileBoxEmail"></div>
+        <button id="logoutBtn" class="mt-2 px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">লগআউট করুন</button>
+      </div>
+
+      <!-- Auth Tabs -->
+      <div id="authFormContainer">
+        <div class="grid grid-cols-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
+          <button id="authTabSignup" class="py-1.5 rounded-lg text-sm font-semibold transition">নতুন অ্যাকাউন্ট</button>
+          <button id="authTabLogin" class="py-1.5 rounded-lg text-sm font-semibold transition">লগইন</button>
+        </div>
+
+        <form id="authForm" class="space-y-3">
+          <div id="authNameWrap">
+            <label for="authName" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">আপনার নাম</label>
+            <input id="authName" type="text" placeholder="যেমন: রাফি আহমেদ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="authEmail" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">ইমেইল (যেকোনো ইমেইল গ্রহণযোগ্য)</label>
+            <input id="authEmail" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="authPassword" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">পাসওয়ার্ড</label>
+            <input id="authPassword" type="password" required minlength="4" placeholder="কমপক্ষে ৪ অক্ষর" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <p id="authErrorMsg" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
+          <button id="authSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+            অ্যাকাউন্ট তৈরি করুন
+          </button>
+        </form>
+
+        <div class="my-4 flex items-center gap-3">
+          <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+          <span class="text-xs text-slate-400">অথবা</span>
+          <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
+        </div>
+
+        <button id="continueGuestBtn" class="w-full py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-sm transition">
+          অ্যাকাউন্ট ছাড়াই ব্যবহার করুন (Guest Mode)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CUSTOM PRESET MODAL ================= -->
+  <div id="customPresetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 shadow-xl relative">
+      <button id="closePresetModalBtn" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="font-bold text-lg mb-1">কাস্টম পোমোডোরো সিস্টেম তৈরি</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">আপনার নিজের মতো ফোকাস ও ব্রেক টাইম সেট করুন।</p>
+      <form id="customPresetForm" class="space-y-3">
+        <div>
+          <label for="presetNameInput" class="block text-xs font-medium mb-1">সিস্টেমের নাম</label>
+          <input id="presetNameInput" type="text" required placeholder="যেমন: এডমিশন স্প্রিন্ট ৪০/১০" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="presetFocusInput" class="block text-xs font-medium mb-1">ফোকাস (মি.)</label>
+            <input id="presetFocusInput" type="number" min="1" max="180" value="40" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label for="presetShortInput" class="block text-xs font-medium mb-1">শর্ট ব্রেক</label>
+            <input id="presetShortInput" type="number" min="1" max="60" value="10" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label for="presetLongInput" class="block text-xs font-medium mb-1">লং ব্রেক</label>
+            <input id="presetLongInput" type="number" min="1" max="60" value="20" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+          সেভ ও চালু করুন
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= MANUAL LOG MODAL ================= -->
+  <div id="manualLogModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 shadow-xl relative">
+      <button id="closeManualLogBtn" class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+      <h3 class="font-bold text-lg mb-1">ম্যানুয়াল স্টাডি সেশন যোগ করুন</h3>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">নির্বাচিত তারিখ: <span id="manualLogDateLabel" class="font-semibold"></span></p>
+      <form id="manualLogForm" class="space-y-3">
+        <div>
+          <label for="manualMinutesInput" class="block text-xs font-medium mb-1">কত মিনিট পড়েছেন?</label>
+          <input id="manualMinutesInput" type="number" min="1" max="720" value="30" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <div>
+          <label for="manualSubjectInput" class="block text-xs font-medium mb-1">বিষয় (ঐচ্ছিক)</label>
+          <input id="manualSubjectInput" type="text" placeholder="ফাঁকা রাখলেও চলবে" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">
+          সেশন যোগ করুন
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // OPTIONAL: FOR VERCEL DEPLOYMENT WITH REAL MULTI-USER LIVE ROOM
+    // Paste your free Supabase Project URL & Anon Key below (or configure in Settings tab)
+    // =========================================================================
+    const DEFAULT_SUPABASE_CONFIG = {
+      url: '',
+      anonKey: ''
+    };
+
+    // Safe Storage Helpers
+    const storage = {
+      get(key, fallback) {
+        try {
+          const val = localStorage.getItem(key);
+          return val ? JSON.parse(val) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+    };
+
+    // Date Helpers
+    function toDateKey(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDuration(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}h ${m}m`;
+      if (m > 0) return `${m}m`;
+      if (s > 0) return `${s}s`;
+      return '0m';
+    }
+
+    function formatTimerClock(totalSeconds) {
+      const sec = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    const BN_MONTHS = [
+      'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+      'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'
+    ];
+
+    // =========================================================================
+    // APPLICATION STATE
+    // =========================================================================
+    const DEFAULT_PRESETS = [
+      { id: 'classic', name: '২৫/৫ ক্লাসিক', focus: 25, shortBreak: 5, longBreak: 15, builtin: true },
+      { id: 'deep', name: '৫০/১০ ডিপ ফোকাস', focus: 50, shortBreak: 10, longBreak: 20, builtin: true },
+      { id: 'balanced', name: '৪৫/১৫ ব্যালান্সড', focus: 45, shortBreak: 15, longBreak: 25, builtin: true },
+      { id: 'sprint', name: '১৫/৩ কুইক', focus: 15, shortBreak: 3, longBreak: 10, builtin: true }
+    ];
+
+    const DEMO_COMPANIONS = [
+      { id: 'demo-1', name: 'তানভীর হাসান', status: 'focus', subject: 'পদার্থবিজ্ঞান', startedAt: Date.now() - 1000 * 60 * 38, cheers: 4, isDemo: true },
+      { id: 'demo-2', name: 'মালিহা ইসলাম', status: 'focus', subject: '', startedAt: Date.now() - 1000 * 60 * 64, cheers: 7, isDemo: true },
+      { id: 'demo-3', name: 'সাকিব আল মামুন', status: 'break', subject: 'রসায়ন ২য় পত্র', startedAt: Date.now() - 1000 * 60 * 19, cheers: 2, isDemo: true },
+      { id: 'demo-4', name: 'নুসরাত জাহান', status: 'focus', subject: 'ইংরেজি গ্রামার', startedAt: Date.now() - 1000 * 60 * 52, cheers: 5, isDemo: true }
+    ];
+
+    const state = {
+      activeTab: 'timer',
+      theme: storage.get('sp_theme', 'light'),
+      accounts: storage.get('sp_accounts', []),
+      currentUser: storage.get('sp_current_user', null), // { id, name, email, isGuest }
+      authMode: 'signup',
+      presets: storage.get('sp_presets', DEFAULT_PRESETS),
+      activePresetId: storage.get('sp_active_preset', 'classic'),
+      timerMode: 'pomodoro', // 'pomodoro' | 'stopwatch'
+      phase: 'focus', // 'focus' | 'shortBreak' | 'longBreak'
+      remainingSeconds: 25 * 60,
+      totalPhaseSeconds: 25 * 60,
+      elapsedFocusSeconds: 0, // tracks actual focus seconds in current run
+      isRunning: false,
+      timerInterval: null,
+      sessions: storage.get('sp_sessions', []), // { id, dateKey, startedAt, durationSec, subject, mode }
+      tasks: storage.get('sp_tasks', []), // { id, text, done }
+      dailyGoalHours: storage.get('sp_daily_goal', 4),
+      calendarDate: new Date(),
+      selectedDateKey: toDateKey(new Date()),
+      soundMode: 'off',
+      chimeEnabled: true,
+      // Live room state
+      inLiveRoom: false,
+      liveStatus: 'focus',
+      liveSubject: '',
+      liveStartedAt: null,
+      livePeers: [...DEMO_COMPANIONS],
+      supabaseConfig: storage.get('sp_supabase', DEFAULT_SUPABASE_CONFIG),
+      supabasePollTimer: null
+    };
+
+    // =========================================================================
+    // TOAST HELPER
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900',
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white'
+      };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    // =========================================================================
+    // WEB AUDIO API (AMBIENT NOISE + COMPLETION CHIME)
+    // =========================================================================
+    let audioCtx = null;
+    let ambientNode = null;
+    let ambientGain = null;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function setAmbientSound(mode) {
+      state.soundMode = mode;
+      if (ambientNode) {
+        try { ambientNode.stop(); } catch (e) {}
+        ambientNode.disconnect();
+        ambientNode = null;
+      }
+      if (mode !== 'off') {
+        const ctx = ensureAudioCtx();
+        if (ctx) {
+          const bufferSize = ctx.sampleRate * 2;
+          const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            if (mode === 'brown') {
+              data[i] = (lastOut + 0.02 * white) / 1.02;
+              lastOut = data[i];
+              data[i] *= 2.5;
+            } else {
+              // Soft rain-like filtered noise
+              data[i] = (lastOut + 0.08 * white) / 1.08;
+              lastOut = data[i];
+              data[i] *= 1.1;
+            }
+          }
+          ambientNode = ctx.createBufferSource();
+          ambientNode.buffer = buffer;
+          ambientNode.loop = true;
+          ambientGain = ctx.createGain();
+          ambientGain.gain.value = 0.08;
+          ambientNode.connect(ambientGain);
+          ambientGain.connect(ctx.destination);
+          ambientNode.start();
+        }
+      }
+      renderSoundButtons();
+    }
+
+    function playChime() {
+      if (!state.chimeEnabled) return;
+      const ctx = ensureAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.12, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.5);
+      });
+    }
+
+    // =========================================================================
+    // THEME & NAVIGATION
+    // =========================================================================
+    function applyTheme() {
+      if (state.theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+      storage.set('sp_theme', state.theme);
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-panel').forEach(p => {
+        p.classList.toggle('hidden', p.id !== `tab-${tabName}`);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition flex items-center gap-1.5'
+          : 'nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5';
+      });
+      document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 flex flex-col items-center gap-0.5'
+          : 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5';
+      });
+      if (tabName === 'calendar') renderCalendar();
+      if (tabName === 'live') renderLiveRoom();
+    }
+
+    // =========================================================================
+    // AUTHENTICATION & GUEST MODE
+    // =========================================================================
+    function openAuthModal(mode = 'signup') {
+      state.authMode = mode;
+      const modal = document.getElementById('authModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderAuthModal();
+    }
+
+    function closeAuthModal() {
+      const modal = document.getElementById('authModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('authErrorMsg').classList.add('hidden');
+    }
+
+    function renderAuthModal() {
+      const isSignedIn = state.currentUser && !state.currentUser.isGuest;
+      document.getElementById('loggedInProfileBox').classList.toggle('hidden', !isSignedIn);
+      document.getElementById('authFormContainer').classList.toggle('hidden', isSignedIn);
+
+      if (isSignedIn) {
+        document.getElementById('profileBoxName').textContent = state.currentUser.name;
+        document.getElementById('profileBoxEmail').textContent = state.currentUser.email;
+        return;
+      }
+
+      const isSignup = state.authMode === 'signup';
+      document.getElementById('authTabSignup').className = isSignup
+        ? 'py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition'
+        : 'py-1.5 rounded-lg text-sm font-medium text-slate-500 transition';
+      document.getElementById('authTabLogin').className = !isSignup
+        ? 'py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition'
+        : 'py-1.5 rounded-lg text-sm font-medium text-slate-500 transition';
+
+      document.getElementById('authNameWrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('authSubmitBtn').textContent = isSignup ? 'অ্যাকাউন্ট তৈরি করুন' : 'লগইন করুন';
+    }
+
+    function renderUserHeader() {
+      const badge = document.getElementById('userAvatarBadge');
+      const label = document.getElementById('userNameLabel');
+      if (state.currentUser && !state.currentUser.isGuest) {
+        badge.textContent = (state.currentUser.name || 'U').trim().charAt(0).toUpperCase();
+        label.textContent = state.currentUser.name;
+      } else {
+        badge.textContent = 'G';
+        label.textContent = 'গেস্ট মোড';
+      }
+      renderLiveRoom();
+    }
+
+    // =========================================================================
+    // TIMER ENGINE (POMODORO + CUSTOM PRESETS + STOPWATCH)
+    // =========================================================================
+    function getActivePreset() {
+      return state.presets.find(p => p.id === state.activePresetId) || state.presets[0];
+    }
+
+    function loadPhase(phaseName) {
+      stopTimerInterval();
+      state.phase = phaseName;
+      state.elapsedFocusSeconds = 0;
+      const preset = getActivePreset();
+      if (state.timerMode === 'stopwatch') {
+        state.remainingSeconds = 0;
+        state.totalPhaseSeconds = 3600;
+      } else {
+        const mins = phaseName === 'focus' ? preset.focus : (phaseName === 'shortBreak' ? preset.shortBreak : preset.longBreak);
+        state.remainingSeconds = mins * 60;
+        state.totalPhaseSeconds = mins * 60;
+      }
+      renderTimerUI();
+    }
+
+    function stopTimerInterval() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      state.isRunning = false;
+    }
+
+    function toggleTimer() {
+      if (state.isRunning) {
+        stopTimerInterval();
+        renderTimerUI();
+        return;
+      }
+      ensureAudioCtx();
+      state.isRunning = true;
+
+      // Auto-join Live Room if logged in and autoLiveToggle is checked
+      if (state.currentUser && !state.currentUser.isGuest && document.getElementById('autoLiveToggle').checked) {
+        if (!state.inLiveRoom) {
+          state.inLiveRoom = true;
+          state.liveStartedAt = Date.now();
+          state.liveStatus = state.phase === 'focus' || state.timerMode === 'stopwatch' ? 'focus' : 'break';
+          state.liveSubject = document.getElementById('subjectInput').value.trim();
+          broadcastLivePresence();
+        }
+      }
+
+      state.timerInterval = setInterval(() => {
+        if (state.timerMode === 'stopwatch') {
+          state.remainingSeconds += 1;
+          state.elapsedFocusSeconds += 1;
+        } else {
+          if (state.remainingSeconds > 0) {
+            state.remainingSeconds -= 1;
+            if (state.phase === 'focus') {
+              state.elapsedFocusSeconds += 1;
+            }
+          }
+          if (state.remainingSeconds <= 0) {
+            stopTimerInterval();
+            playChime();
+            if (state.phase === 'focus' && state.elapsedFocusSeconds > 0) {
+              recordStudySession(state.elapsedFocusSeconds, 'পোমোডোরো');
+              state.elapsedFocusSeconds = 0;
+              showToast('ফোকাস সেশন সম্পন্ন হয়েছে! এবার একটু ব্রেক নিন।', 'success');
+              loadPhase('shortBreak');
+            } else {
+              showToast('ব্রেক শেষ! নতুন ফোকাস সেশন শুরু করতে পারেন।', 'info');
+              loadPhase('focus');
+            }
+            return;
+          }
+        }
+        renderTimerUI();
+      }, 1000);
+      renderTimerUI();
+    }
+
+    function recordStudySession(durationSec, modeLabel, customDateKey = null, customSubject = null) {
+      if (durationSec < 5) {
+        showToast('কমপক্ষে ৫ সেকেন্ড পড়ার পর সেশন সেভ করা যাবে।', 'error');
+        return false;
+      }
+      const subjectVal = customSubject !== null
+        ? customSubject.trim()
+        : document.getElementById('subjectInput').value.trim();
+      const dateKey = customDateKey || toDateKey(new Date());
+      const session = {
+        id: 'sess_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        dateKey,
+        timestamp: Date.now(),
+        durationSec: Math.floor(durationSec),
+        subject: subjectVal, // empty string allowed (optional!)
+        mode: modeLabel
+      };
+      state.sessions.unshift(session);
+      storage.set('sp_sessions', state.sessions);
+      renderTodayStats();
+      if (state.activeTab === 'calendar') renderCalendar();
+      return true;
+    }
+
+    function renderPresets() {
+      const container = document.getElementById('presetsContainer');
+      container.innerHTML = '';
+      if (state.timerMode !== 'pomodoro') {
+        container.classList.add('hidden');
+        document.getElementById('phaseSelector').classList.add('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+      document.getElementById('phaseSelector').classList.remove('hidden');
+
+      state.presets.forEach(p => {
+        const active = p.id === state.activePresetId;
+        const wrap = document.createElement('div');
+        wrap.className = 'inline-flex items-center';
+
+        const btn = document.createElement('button');
+        btn.className = active
+          ? 'px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold shadow-sm transition'
+          : 'px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-medium transition';
+        btn.textContent = p.name;
+        btn.addEventListener('click', () => {
+          state.activePresetId = p.id;
+          storage.set('sp_active_preset', p.id);
+          loadPhase('focus');
+          renderPresets();
+        });
+        wrap.appendChild(btn);
+
+        if (!p.builtin) {
+          const del = document.createElement('button');
+          del.title = 'মুছে ফেলুন';
+          del.className = 'ml-1 p-1 text-slate-400 hover:text-rose-500';
+          del.innerHTML = '&times;';
+          del.addEventListener('click', () => {
+            state.presets = state.presets.filter(item => item.id !== p.id);
+            if (state.activePresetId === p.id) state.activePresetId = 'classic';
+            storage.set('sp_presets', state.presets);
+            storage.set('sp_active_preset', state.activePresetId);
+            loadPhase('focus');
+            renderPresets();
+          });
+          wrap.appendChild(del);
+        }
+        container.appendChild(wrap);
+      });
+    }
+
+    function renderTimerUI() {
+      // Mode buttons
+      const isPomo = state.timerMode === 'pomodoro';
+      document.getElementById('modePomodoroBtn').className = isPomo
+        ? 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition'
+        : 'px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-500 dark:text-slate-400 transition';
+      document.getElementById('modeStopwatchBtn').className = !isPomo
+        ? 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition'
+        : 'px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-500 dark:text-slate-400 transition';
+
+      // Phase pills
+      document.querySelectorAll('.phase-btn').forEach(btn => {
+        const active = btn.dataset.phase === state.phase;
+        btn.className = active
+          ? 'phase-btn px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 transition'
+          : 'phase-btn px-3 py-1 rounded-full text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+      });
+
+      // Clock & Ring
+      document.getElementById('timerDisplay').textContent = formatTimerClock(state.remainingSeconds);
+      const phaseNames = { focus: 'ফোকাস সেশন', shortBreak: 'শর্ট ব্রেক', longBreak: 'লং ব্রেক' };
+      document.getElementById('timerPhaseLabel').textContent = isPomo ? phaseNames[state.phase] : 'ফ্রি স্টাডি স্টপওয়াচ';
+      document.getElementById('timerSubStatus').textContent = state.isRunning
+        ? (state.elapsedFocusSeconds > 0 ? `এই সেশনে পড়া: ${formatDuration(state.elapsedFocusSeconds)}` : 'চলছে...')
+        : (state.elapsedFocusSeconds > 0 ? `বিরতিতে আছে (${formatDuration(state.elapsedFocusSeconds)})` : 'শুরু করতে প্রস্তুত');
+
+      const ring = document.getElementById('timerRing');
+      const circumference = 2 * Math.PI * 106; // 666.02
+      let ratio = 1;
+      if (isPomo) {
+        ratio = state.totalPhaseSeconds > 0 ? (state.remainingSeconds / state.totalPhaseSeconds) : 0;
+      } else {
+        ratio = (state.remainingSeconds % 3600) / 3600;
+      }
+      ring.style.strokeDashoffset = circumference * (1 - ratio);
+
+      // Start/Pause button
+      const btn = document.getElementById('startPauseBtn');
+      if (state.isRunning) {
+        btn.innerHTML = '<i data-lucide="pause" class="w-5 h-5"></i> <span>বিরতি</span>';
+        btn.className = 'px-7 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2';
+      } else {
+        btn.innerHTML = '<i data-lucide="play" class="w-5 h-5"></i> <span>শুরু করুন</span>';
+        btn.className = 'px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2';
+      }
+      lucide.createIcons();
+    }
+
+    function renderSoundButtons() {
+      document.querySelectorAll('.sound-btn').forEach(btn => {
+        const active = btn.dataset.sound === state.soundMode;
+        btn.className = active
+          ? 'sound-btn px-2.5 py-2 rounded-xl border border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition'
+          : 'sound-btn px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition';
+      });
+    }
+
+    // =========================================================================
+    // DAILY STATS & STREAK & TASKS
+    // =========================================================================
+    function getSessionsByDate(dateKey) {
+      return state.sessions.filter(s => s.dateKey === dateKey);
+    }
+
+    function getTotalSecondsForDate(dateKey) {
+      return getSessionsByDate(dateKey).reduce((sum, s) => sum + (s.durationSec || 0), 0);
+    }
+
+    function calculateStreak() {
+      let streak = 0;
+      const d = new Date();
+      while (true) {
+        const key = toDateKey(d);
+        if (getTotalSecondsForDate(key) > 0) {
+          streak++;
+          d.setDate(d.getDate() - 1);
+        } else {
+          // If today has 0, check if yesterday started a streak
+          if (streak === 0 && key === toDateKey(new Date())) {
+            d.setDate(d.getDate() - 1);
+            if (getTotalSecondsForDate(toDateKey(d)) > 0) continue;
+          }
+          break;
+        }
+      }
+      return streak;
+    }
+
+    function renderTodayStats() {
+      const todayKey = toDateKey(new Date());
+      const todaySessions = getSessionsByDate(todayKey);
+      const totalSec = getTotalSecondsForDate(todayKey);
+      const goalSec = Math.max(1, state.dailyGoalHours * 3600);
+      const pct = Math.min(100, Math.round((totalSec / goalSec) * 100));
+
+      document.getElementById('todayTotalDisplay').textContent = formatDuration(totalSec);
+      document.getElementById('todaySessionsDisplay').textContent = String(todaySessions.length);
+      document.getElementById('streakDisplay').textContent = `${calculateStreak()} দিন`;
+      document.getElementById('dailyGoalLabel').textContent = `${state.dailyGoalHours} ঘণ্টা`;
+      document.getElementById('dailyGoalPercent').textContent = `${pct}%`;
+      document.getElementById('dailyGoalBar').style.width = `${pct}%`;
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('taskList');
+      list.innerHTML = '';
+      if (state.tasks.length === 0) {
+        list.innerHTML = '<li class="text-xs text-slate-400 text-center py-3">এখনো কোনো টাস্ক যোগ করা হয়নি</li>';
+        return;
+      }
+      state.tasks.forEach(task => {
+        const li = document.createElement('li');
+        li.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 text-sm';
+
+        const left = document.createElement('label');
+        left.className = 'flex items-center gap-2 cursor-pointer flex-1 min-w-0';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = task.done;
+        cb.className = 'rounded text-indigo-600 focus:ring-indigo-500';
+        cb.addEventListener('change', () => {
+          task.done = cb.checked;
+          storage.set('sp_tasks', state.tasks);
+          renderTasks();
+        });
+        const span = document.createElement('span');
+        span.className = task.done ? 'line-through text-slate-400 truncate' : 'truncate';
+        span.textContent = task.text;
+        left.appendChild(cb);
+        left.appendChild(span);
+
+        const del = document.createElement('button');
+        del.className = 'text-slate-400 hover:text-rose-500 p-1';
+        del.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
+        del.addEventListener('click', () => {
+          state.tasks = state.tasks.filter(t => t.id !== task.id);
+          storage.set('sp_tasks', state.tasks);
+          renderTasks();
+        });
+
+        li.appendChild(left);
+        li.appendChild(del);
+        list.appendChild(li);
+      });
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // CALENDAR VIEW
+    // =========================================================================
+    function renderCalendar() {
+      const year = state.calendarDate.getFullYear();
+      const month = state.calendarDate.getMonth();
+      document.getElementById('calendarMonthTitle').textContent = `${BN_MONTHS[month]} ${year}`;
+
+      const grid = document.getElementById('calendarGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayKey = toDateKey(new Date());
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.className = 'h-16 sm:h-20 rounded-xl bg-transparent';
+        grid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateObj = new Date(year, month, day);
+        const key = toDateKey(dateObj);
+        const sec = getTotalSecondsForDate(key);
+        const isSelected = key === state.selectedDateKey;
+        const isToday = key === todayKey;
+
+        let heatClass = 'bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800';
+        if (sec >= 3600 * 3) heatClass = 'bg-indigo-600 text-white hover:bg-indigo-700';
+        else if (sec >= 3600) heatClass = 'bg-indigo-300 dark:bg-indigo-800 text-indigo-950 dark:text-white';
+        else if (sec > 0) heatClass = 'bg-indigo-100 dark:bg-indigo-950 text-indigo-900 dark:text-indigo-200';
+
+        const cell = document.createElement('button');
+        cell.className = `h-16 sm:h-20 p-1.5 rounded-xl flex flex-col items-start justify-between text-left transition border ${
+          isSelected ? 'ring-2 ring-indigo-500 border-indigo-500' : (isToday ? 'border-indigo-400' : 'border-transparent')
+        } ${heatClass}`;
+
+        const numEl = document.createElement('span');
+        numEl.className = 'text-xs sm:text-sm font-bold';
+        numEl.textContent = String(day);
+        cell.appendChild(numEl);
+
+        if (sec > 0) {
+          const durEl = document.createElement('span');
+          durEl.className = 'text-[10px] sm:text-[11px] font-semibold tabular-nums leading-tight';
+          durEl.textContent = formatDuration(sec);
+          cell.appendChild(durEl);
+        }
+
+        cell.addEventListener('click', () => {
+          state.selectedDateKey = key;
+          renderCalendar();
+        });
+        grid.appendChild(cell);
+      }
+
+      renderSelectedDateDetails();
+    }
+
+    function renderSelectedDateDetails() {
+      const key = state.selectedDateKey;
+      const sessions = getSessionsByDate(key);
+      const totalSec = getTotalSecondsForDate(key);
+
+      document.getElementById('selectedDateHeading').textContent = key === toDateKey(new Date()) ? `আজ (${key})` : key;
+      document.getElementById('selectedDateTotal').textContent = formatDuration(totalSec);
+
+      const list = document.getElementById('selectedDateSessions');
+      list.innerHTML = '';
+      if (sessions.length === 0) {
+        list.innerHTML = '<div class="text-xs text-slate-400 text-center py-8 border border-dashed border-slate-200 dark:border-slate-800 rounded-xl">এই দিনে কোনো পড়াশোনা রেকর্ড করা হয়নি।</div>';
+        return;
+      }
+
+      sessions.forEach(s => {
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 flex items-center justify-between gap-2';
+        const timeStr = new Date(s.timestamp).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+        const subjectLabel = s.subject ? s.subject : 'বিষয় উল্লেখ নেই (ঐচ্ছিক)';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0';
+        info.innerHTML = `
+          <div class="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDuration(s.durationSec)} <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">• ${s.mode}</span></div>
+          <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHtml(subjectLabel)}</div>
+          <div class="text-[11px] text-slate-400">${timeStr}</div>
+        `;
+
+        const delBtn = document.createElement('button');
+        delBtn.title = 'সেশন মুছুন';
+        delBtn.className = 'p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition';
+        delBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+        delBtn.addEventListener('click', () => {
+          state.sessions = state.sessions.filter(item => item.id !== s.id);
+          storage.set('sp_sessions', state.sessions);
+          renderTodayStats();
+          renderCalendar();
+          showToast('সেশন মুছে ফেলা হয়েছে।');
+        });
+
+        card.appendChild(info);
+        card.appendChild(delBtn);
+        list.appendChild(card);
+      });
+      lucide.createIcons();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    // =========================================================================
+    // LIVE STUDY ROOM (LOCAL MULTI-TAB + OPTIONAL SUPABASE REST SYNC)
+    // =========================================================================
+    let liveChannel = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        liveChannel = new BroadcastChannel('studypulse_live_room');
+        liveChannel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === 'PRESENCE_UPDATE') {
+            mergeLivePeer(ev.data.peer);
+          } else if (ev.data && ev.data.type === 'PRESENCE_LEAVE') {
+            state.livePeers = state.livePeers.filter(p => p.id !== ev.data.id);
+            renderLiveRoom();
+          }
+        };
+      }
+    } catch (e) {}
+
+    function mergeLivePeer(peer) {
+      const idx = state.livePeers.findIndex(p => p.id === peer.id);
+      if (idx >= 0) state.livePeers[idx] = peer;
+      else state.livePeers.unshift(peer);
+      if (state.activeTab === 'live') renderLiveRoom();
+    }
+
+    function broadcastLivePresence() {
+      if (!state.currentUser || state.currentUser.isGuest) return;
+      const myPeer = {
+        id: state.currentUser.id,
+        name: state.currentUser.name,
+        status: state.liveStatus,
+        subject: state.liveSubject,
+        startedAt: state.liveStartedAt || Date.now(),
+        cheers: 0,
+        isSelf: true
+      };
+      if (state.inLiveRoom) {
+        mergeLivePeer(myPeer);
+        if (liveChannel) liveChannel.postMessage({ type: 'PRESENCE_UPDATE', peer: { ...myPeer, isSelf: false } });
+        syncSupabaseLive(myPeer, false);
+      } else {
+        state.livePeers = state.livePeers.filter(p => p.id !== state.currentUser.id);
+        if (liveChannel) liveChannel.postMessage({ type: 'PRESENCE_LEAVE', id: state.currentUser.id });
+        syncSupabaseLive(myPeer, true);
+      }
+      renderLiveRoom();
+    }
+
+    async function syncSupabaseLive(peer, isLeaving) {
+      const { url, anonKey } = state.supabaseConfig || {};
+      if (!url || !anonKey || !url.startsWith('https://')) return;
+      const base = url.replace(/\/$/, '');
+      const headers = {
+        'apikey': anonKey,
+        'Authorization': `Bearer ${anonKey}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      };
+      try {
+        if (isLeaving) {
+          await fetch(`${base}/rest/v1/live_room?user_id=eq.${encodeURIComponent(peer.id)}`, { method: 'DELETE', headers });
+        } else {
+          await fetch(`${base}/rest/v1/live_room`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              user_id: peer.id,
+              display_name: peer.name,
+              status: peer.status,
+              subject: peer.subject || '',
+              started_at: new Date(peer.startedAt).toISOString(),
+              updated_at: new Date().toISOString()
+            })
+          });
+        }
+      } catch (e) {
+        // Silent fallback to local mode if table not yet created
+      }
+    }
+
+    async function pollSupabaseLiveRoom() {
+      const { url, anonKey } = state.supabaseConfig || {};
+      if (!url || !anonKey || !url.startsWith('https://')) return;
+      const base = url.replace(/\/$/, '');
+      try {
+        const res = await fetch(`${base}/rest/v1/live_room?select=*`, {
+          headers: { 'apikey': anonKey, 'Authorization': `Bearer ${anonKey}` }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const now = Date.now();
+        const remotePeers = rows
+          .filter(r => now - new Date(r.updated_at).getTime() < 1000 * 60 * 15)
+          .map(r => ({
+            id: r.user_id,
+            name: r.display_name,
+            status: r.status || 'focus',
+            subject: r.subject || '',
+            startedAt: new Date(r.started_at).getTime(),
+            cheers: 0,
+            isSelf: state.currentUser && r.user_id === state.currentUser.id
+          }));
+        state.livePeers = remotePeers;
+        if (state.activeTab === 'live') renderLiveRoom();
+      } catch (e) {}
+    }
+
+    function renderLiveRoom() {
+      const isLoggedIn = Boolean(state.currentUser && !state.currentUser.isGuest);
+      const hasSb = Boolean(state.supabaseConfig && state.supabaseConfig.url && state.supabaseConfig.anonKey);
+
+      document.getElementById('liveCountBadge').textContent = `${state.livePeers.length} জন এখন লাইভে পড়ছেন`;
+      document.getElementById('liveSyncModeBadge').textContent = hasSb ? 'Supabase লাইভ সিঙ্ক' : 'ডেমো + লোকাল মোড';
+      document.getElementById('guestLiveNotice').classList.toggle('hidden', isLoggedIn);
+      document.getElementById('liveUserControls').classList.toggle('hidden', !isLoggedIn);
+
+      // Action button in banner
+      const actionArea = document.getElementById('liveActionArea');
+      actionArea.innerHTML = '';
+      if (isLoggedIn) {
+        const btn = document.createElement('button');
+        btn.className = state.inLiveRoom
+          ? 'px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-sm shadow transition flex items-center gap-2'
+          : 'px-5 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-semibold text-sm shadow transition flex items-center gap-2';
+        btn.innerHTML = state.inLiveRoom
+          ? '<i data-lucide="log-out" class="w-4 h-4"></i> লাইভ রুম ছাড়ুন'
+          : '<i data-lucide="radio" class="w-4 h-4"></i> লাইভ রুমে যোগ দিন';
+        btn.addEventListener('click', () => {
+          state.inLiveRoom = !state.inLiveRoom;
+          if (state.inLiveRoom) {
+            state.liveStartedAt = Date.now();
+            state.liveSubject = document.getElementById('liveSubjectInput').value.trim() || document.getElementById('subjectInput').value.trim();
+            showToast('আপনি এখন লাইভ স্টাডি রুমে আছেন!', 'success');
+          } else {
+            showToast('আপনি লাইভ রুম থেকে বের হয়েছেন।');
+          }
+          broadcastLivePresence();
+        });
+        actionArea.appendChild(btn);
+      } else {
+        const btn = document.createElement('button');
+        btn.className = 'px-5 py-2.5 rounded-xl bg-white text-indigo-700 hover:bg-indigo-50 font-semibold text-sm shadow transition flex items-center gap-2';
+        btn.innerHTML = '<i data-lucide="user-plus" class="w-4 h-4"></i> অ্যাকাউন্ট খুলে জয়েন করুন';
+        btn.addEventListener('click', () => openAuthModal('signup'));
+        actionArea.appendChild(btn);
+      }
+
+      // Render Live Cards
+      const grid = document.getElementById('liveRoomGrid');
+      grid.innerHTML = '';
+      if (state.livePeers.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-10 text-sm text-slate-400">এই মুহূর্তে কেউ লাইভে নেই। প্রথম ব্যক্তি হিসেবে জয়েন করুন!</div>';
+        lucide.createIcons();
+        return;
+      }
+
+      state.livePeers.forEach(peer => {
+        const elapsedSec = Math.max(0, Math.floor((Date.now() - peer.startedAt) / 1000));
+        const isFocus = peer.status === 'focus';
+        const isSelf = state.currentUser && peer.id === state.currentUser.id;
+
+        const card = document.createElement('div');
+        card.className = `bg-white dark:bg-slate-900 rounded-2xl border p-4 shadow-sm flex flex-col justify-between gap-3 ${
+          isSelf ? 'border-indigo-500 ring-1 ring-indigo-500/30' : 'border-slate-200 dark:border-slate-800'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-full ${isSelf ? 'bg-indigo-600 text-white' : 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300'} flex items-center justify-center font-bold text-sm shrink-0">
+                ${escapeHtml((peer.name || 'U').charAt(0).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate">${escapeHtml(peer.name)} ${isSelf ? '<span class="text-[11px] text-indigo-600 dark:text-indigo-400">(আপনি)</span>' : ''}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${peer.subject ? escapeHtml(peer.subject) : 'সাধারণ পড়াশোনা'}</div>
+              </div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${
+              isFocus
+                ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+            }">
+              ${isFocus ? 'পড়ছেন' : 'ব্রেকে'}
+            </span>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div class="text-xs text-slate-500 dark:text-slate-400">
+              চলমান সময়: <span class="font-bold text-slate-800 dark:text-slate-200 tabular-nums">${formatDuration(elapsedSec)}</span>
+            </div>
+            <button data-cheer="${escapeHtml(peer.id)}" class="cheer-btn px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 text-xs font-medium transition">
+              👏 ${peer.cheers || 0}
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      grid.querySelectorAll('.cheer-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = state.livePeers.find(p => p.id === btn.dataset.cheer);
+          if (target) {
+            target.cheers = (target.cheers || 0) + 1;
+            renderLiveRoom();
+          }
+        });
+      });
+      lucide.createIcons();
+    }
+
+    // Update live durations every 30s when live tab is visible
+    setInterval(() => {
+      if (state.activeTab === 'live') renderLiveRoom();
+      if (state.inLiveRoom) broadcastLivePresence();
+    }, 30000);
+
+    // =========================================================================
+    // PDF REPORT GENERATION (NATIVE BENGALI + ENGLISH VIA HIGH-DPI CANVAS + JSPDF)
+    // =========================================================================
+    function generateDailyPdf(dateKey) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF লাইব্রেরি লোড হয়নি, অনুগ্রহ করে ইন্টারনেট চেক করুন।', 'error');
+        return;
+      }
+      const sessions = getSessionsByDate(dateKey);
+      const totalSec = getTotalSecondsForDate(dateKey);
+      const goalSec = Math.max(1, state.dailyGoalHours * 3600);
+      const pct = Math.min(100, Math.round((totalSec / goalSec) * 100));
+      const userName = state.currentUser && !state.currentUser.isGuest ? state.currentUser.name : 'গেস্ট শিক্ষার্থী';
+      const userEmail = state.currentUser && !state.currentUser.isGuest ? state.currentUser.email : 'Guest Mode';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1240;
+      canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header Banner
+      ctx.fillStyle = '#4f46e5';
+      ctx.fillRect(0, 0, canvas.width, 220);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 48px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillText('StudyPulse — দৈনিক পড়াশোনার রিপোর্ট', 70, 105);
+
+      ctx.fillStyle = '#e0e7ff';
+      ctx.font = '26px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillText(`শিক্ষার্থী: ${userName} (${userEmail})`, 70, 155);
+      ctx.fillText(`তারিখ: ${dateKey}`, 70, 192);
+
+      // Summary KPI Boxes
+      const kpis = [
+        { label: 'সারাদিনের মোট পড়াশোনা', val: formatDuration(totalSec), color: '#4f46e5' },
+        { label: 'মোট সেশন সংখ্যা', val: `${sessions.length} টি`, color: '#059669' },
+        { label: `দৈনিক লক্ষ্য (${state.dailyGoalHours}h)`, val: `${pct}% সম্পন্ন`, color: '#d97706' }
+      ];
+      kpis.forEach((k, idx) => {
+        const x = 70 + idx * 375;
+        const y = 270;
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, 350, 150, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '22px "Noto Sans Bengali", "Inter", sans-serif';
+        ctx.fillText(k.label, x + 26, y + 52);
+
+        ctx.fillStyle = k.color;
+        ctx.font = 'bold 42px "Noto Sans Bengali", "Inter", sans-serif';
+        ctx.fillText(k.val, x + 26, y + 114);
+      });
+
+      // Sessions Table Header
+      let yPos = 490;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 30px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillText('সেশনভিত্তিক বিবরণ', 70, yPos);
+
+      yPos += 30;
+      ctx.fillStyle = '#eef2ff';
+      ctx.fillRect(70, yPos, 1100, 56);
+      ctx.fillStyle = '#312e81';
+      ctx.font = 'bold 22px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillText('ক্রম', 95, yPos + 36);
+      ctx.fillText('সময়', 190, yPos + 36);
+      ctx.fillText('পড়ার পরিমাণ', 380, yPos + 36);
+      ctx.fillText('মোড', 590, yPos + 36);
+      ctx.fillText('বিষয় / টপিক (ঐচ্ছিক)', 790, yPos + 36);
+
+      yPos += 56;
+      if (sessions.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '24px "Noto Sans Bengali", "Inter", sans-serif';
+        ctx.fillText('এই তারিখে কোনো স্টাডি সেশন রেকর্ড করা হয়নি।', 95, yPos + 55);
+      } else {
+        sessions.slice(0, 18).forEach((s, i) => {
+          const rowY = yPos + i * 58;
+          if (i % 2 === 1) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(70, rowY, 1100, 58);
+          }
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(70, rowY + 58);
+          ctx.lineTo(1170, rowY + 58);
+          ctx.stroke();
+
+          const timeStr = new Date(s.timestamp).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '21px "Noto Sans Bengali", "Inter", sans-serif';
+          ctx.fillText(String(i + 1), 95, rowY + 37);
+          ctx.fillText(timeStr, 190, rowY + 37);
+          ctx.fillText(formatDuration(s.durationSec), 380, rowY + 37);
+          ctx.fillText(s.mode || 'পোমোডোরো', 590, rowY + 37);
+          ctx.fillText((s.subject || 'উল্লেখ নেই').slice(0, 26), 790, rowY + 37);
+        });
+      }
+
+      // Footer
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '20px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillText(`StudyPulse দ্বারা তৈরি • ডাউনলোড সময়: ${new Date().toLocaleString('en-US')}`, 70, 1690);
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+      pdf.save(`StudyPulse-Report-${dateKey}.pdf`);
+      showToast(`${dateKey} তারিখের PDF ডাউনলোড হয়েছে!`, 'success');
+    }
+
+    function generateMonthlyPdf() {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF লাইব্রেরি লোড হয়নি।', 'error');
+        return;
+      }
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+      const monthSessions = state.sessions.filter(s => s.dateKey.startsWith(prefix));
+      const totalSec = monthSessions.reduce((a, b) => a + b.durationSec, 0);
+
+      const dayTotals = {};
+      monthSessions.forEach(s => {
+        dayTotals[s.dateKey] = (dayTotals[s.dateKey] || 0) + s.durationSec;
+      });
+      const activeDays = Object.keys(dayTotals).sort();
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 1240;
+      canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#312e81';
+      ctx.fillRect(0, 0, canvas.width, 200);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 44px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillText(`StudyPulse — মাসিক সারসংক্ষেপ (${BN_MONTHS[month]} ${year})`, 70, 100);
+      ctx.font = '24px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillStyle = '#c7d2fe';
+      ctx.fillText(`মোট পড়াশোনা: ${formatDuration(totalSec)} • সক্রিয় দিন: ${activeDays.length} দিন • মোট সেশন: ${monthSessions.length} টি`, 70, 155);
+
+      let yPos = 270;
+      ctx.fillStyle = '#eef2ff';
+      ctx.fillRect(70, yPos, 1100, 52);
+      ctx.fillStyle = '#312e81';
+      ctx.font = 'bold 22px "Noto Sans Bengali", "Inter", sans-serif';
+      ctx.fillText('তারিখ', 100, yPos + 34);
+      ctx.fillText('মোট পড়াশোনা', 420, yPos + 34);
+      ctx.fillText('সেশন সংখ্যা', 760, yPos + 34);
+
+      yPos += 52;
+      if (activeDays.length === 0) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '24px "Noto Sans Bengali", "Inter", sans-serif';
+        ctx.fillText('এই মাসে এখনো কোনো পড়াশোনা রেকর্ড করা হয়নি।', 100, yPos + 50);
+      } else {
+        activeDays.slice(0, 22).forEach((dKey, i) => {
+          const rowY = yPos + i * 54;
+          if (i % 2 === 1) {
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(70, rowY, 1100, 54);
+          }
+          const count = monthSessions.filter(s => s.dateKey === dKey).length;
+          ctx.fillStyle = '#1e293b';
+          ctx.font = '21px "Noto Sans Bengali", "Inter", sans-serif';
+          ctx.fillText(dKey, 100, rowY + 35);
+          ctx.fillText(formatDuration(dayTotals[dKey]), 420, rowY + 35);
+          ctx.fillText(`${count} টি`, 760, rowY + 35);
+        });
+      }
+
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, 210, 297);
+      pdf.save(`StudyPulse-Monthly-${prefix}.pdf`);
+      showToast('মাসিক PDF রিপোর্ট ডাউনলোড হয়েছে!', 'success');
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function initEventListeners() {
+      // Theme
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+      });
+
+      // Navigation Tabs
+      document.querySelectorAll('.nav-tab, .nav-tab-mobile').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // User Menu & Auth Modal
+      document.getElementById('userMenuBtn').addEventListener('click', () => openAuthModal('signup'));
+      document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+      document.getElementById('authTabSignup').addEventListener('click', () => {
+        state.authMode = 'signup';
+        renderAuthModal();
+      });
+      document.getElementById('authTabLogin').addEventListener('click', () => {
+        state.authMode = 'login';
+        renderAuthModal();
+      });
+      document.getElementById('continueGuestBtn').addEventListener('click', () => {
+        state.currentUser = { id: 'guest', name: 'গেস্ট', email: '', isGuest: true };
+        storage.set('sp_current_user', state.currentUser);
+        closeAuthModal();
+        renderUserHeader();
+        showToast('গেস্ট মোডে প্রবেশ করেছেন। সব ট্র্যাকিং ফিচার ব্যবহার করতে পারবেন।');
+      });
+      document.getElementById('logoutBtn').addEventListener('click', () => {
+        if (state.inLiveRoom) {
+          state.inLiveRoom = false;
+          broadcastLivePresence();
+        }
+        state.currentUser = { id: 'guest', name: 'গেস্ট', email: '', isGuest: true };
+        storage.set('sp_current_user', state.currentUser);
+        closeAuthModal();
+        renderUserHeader();
+        showToast('লগআউট সম্পন্ন হয়েছে।');
+      });
+      document.getElementById('authForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('authErrorMsg');
+        errEl.classList.add('hidden');
+        const email = document.getElementById('authEmail').value.trim().toLowerCase();
+        const password = document.getElementById('authPassword').value;
+        const name = document.getElementById('authName').value.trim();
+
+        if (!email || !email.includes('@')) {
+          errEl.textContent = 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        if (state.authMode === 'signup') {
+          if (!name) {
+            errEl.textContent = 'অনুগ্রহ করে আপনার নাম লিখুন।';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const exists = state.accounts.find(a => a.email === email);
+          if (exists) {
+            errEl.textContent = 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন ট্যাবে যান।';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          const newAcc = { id: 'usr_' + Date.now(), name, email, password, isGuest: false };
+          state.accounts.push(newAcc);
+          storage.set('sp_accounts', state.accounts);
+          state.currentUser = { id: newAcc.id, name: newAcc.name, email: newAcc.email, isGuest: false };
+          storage.set('sp_current_user', state.currentUser);
+          closeAuthModal();
+          renderUserHeader();
+          showToast(`স্বাগতম, ${newAcc.name}! আপনার অ্যাকাউন্ট তৈরি হয়েছে।`, 'success');
+        } else {
+          const found = state.accounts.find(a => a.email === email && a.password === password);
+          if (!found) {
+            errEl.textContent = 'ইমেইল অথবা পাসওয়ার্ড মেলেনি। নতুন হলে অ্যাকাউন্ট তৈরি করুন।';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          state.currentUser = { id: found.id, name: found.name, email: found.email, isGuest: false };
+          storage.set('sp_current_user', state.currentUser);
+          closeAuthModal();
+          renderUserHeader();
+          showToast(`ফিরে আসায় স্বাগতম, ${found.name}!`, 'success');
+        }
+      });
+
+      // Timer Mode & Phase Controls
+      document.getElementById('modePomodoroBtn').addEventListener('click', () => {
+        state.timerMode = 'pomodoro';
+        loadPhase('focus');
+        renderPresets();
+      });
+      document.getElementById('modeStopwatchBtn').addEventListener('click', () => {
+        state.timerMode = 'stopwatch';
+        loadPhase('focus');
+        renderPresets();
+      });
+      document.querySelectorAll('.phase-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadPhase(btn.dataset.phase));
+      });
+      document.getElementById('startPauseBtn').addEventListener('click', toggleTimer);
+      document.getElementById('resetTimerBtn').addEventListener('click', () => {
+        loadPhase(state.phase);
+        showToast('টাইমার রিসেট করা হয়েছে।');
+      });
+      document.getElementById('saveSessionBtn').addEventListener('click', () => {
+        const sec = state.elapsedFocusSeconds;
+        if (recordStudySession(sec, state.timerMode === 'stopwatch' ? 'স্টপওয়াচ' : 'পোমোডোরো')) {
+          showToast(`${formatDuration(sec)} পড়াশোনা সেভ হয়েছে!`, 'success');
+          loadPhase(state.phase);
+        }
+      });
+
+      // Subject input clear button
+      const subjInput = document.getElementById('subjectInput');
+      const clearSubj = document.getElementById('clearSubjectBtn');
+      subjInput.addEventListener('input', () => {
+        clearSubj.classList.toggle('hidden', !subjInput.value);
+      });
+      clearSubj.addEventListener('click', () => {
+        subjInput.value = '';
+        clearSubj.classList.add('hidden');
+      });
+
+      // Custom Preset Modal
+      document.getElementById('openCustomPresetBtn').addEventListener('click', () => {
+        document.getElementById('customPresetModal').classList.remove('hidden');
+        document.getElementById('customPresetModal').classList.add('flex');
+      });
+      document.getElementById('closePresetModalBtn').addEventListener('click', () => {
+        document.getElementById('customPresetModal').classList.add('hidden');
+        document.getElementById('customPresetModal').classList.remove('flex');
+      });
+      document.getElementById('customPresetForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('presetNameInput').value.trim();
+        const focus = Math.max(1, parseInt(document.getElementById('presetFocusInput').value, 10) || 25);
+        const shortBreak = Math.max(1, parseInt(document.getElementById('presetShortInput').value, 10) || 5);
+        const longBreak = Math.max(1, parseInt(document.getElementById('presetLongInput').value, 10) || 15);
+        const id = 'custom_' + Date.now();
+        state.presets.push({ id, name, focus, shortBreak, longBreak, builtin: false });
+        state.activePresetId = id;
+        state.timerMode = 'pomodoro';
+        storage.set('sp_presets', state.presets);
+        storage.set('sp_active_preset', id);
+        document.getElementById('customPresetModal').classList.add('hidden');
+        document.getElementById('customPresetModal').classList.remove('flex');
+        document.getElementById('customPresetForm').reset();
+        loadPhase('focus');
+        renderPresets();
+        showToast(`"${name}" সিস্টেম তৈরি ও চালু হয়েছে!`, 'success');
+      });
+
+      // Sound & Chime
+      document.querySelectorAll('.sound-btn').forEach(btn => {
+        btn.addEventListener('click', () => setAmbientSound(btn.dataset.sound));
+      });
+      document.getElementById('chimeToggle').addEventListener('change', (e) => {
+        state.chimeEnabled = e.target.checked;
+      });
+
+      // Tasks
+      document.getElementById('taskForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('taskInput');
+        const text = input.value.trim();
+        if (!text) return;
+        state.tasks.unshift({ id: 't_' + Date.now(), text, done: false });
+        storage.set('sp_tasks', state.tasks);
+        input.value = '';
+        renderTasks();
+      });
+
+      // Calendar Navigation
+      document.getElementById('prevMonthBtn').addEventListener('click', () => {
+        state.calendarDate.setMonth(state.calendarDate.getMonth() - 1);
+        renderCalendar();
+      });
+      document.getElementById('nextMonthBtn').addEventListener('click', () => {
+        state.calendarDate.setMonth(state.calendarDate.getMonth() + 1);
+        renderCalendar();
+      });
+      document.getElementById('todayMonthBtn').addEventListener('click', () => {
+        state.calendarDate = new Date();
+        state.selectedDateKey = toDateKey(new Date());
+        renderCalendar();
+      });
+
+      // Manual Log Modal
+      document.getElementById('openManualLogBtn').addEventListener('click', () => {
+        document.getElementById('manualLogDateLabel').textContent = state.selectedDateKey;
+        document.getElementById('manualLogModal').classList.remove('hidden');
+        document.getElementById('manualLogModal').classList.add('flex');
+      });
+      document.getElementById('closeManualLogBtn').addEventListener('click', () => {
+        document.getElementById('manualLogModal').classList.add('hidden');
+        document.getElementById('manualLogModal').classList.remove('flex');
+      });
+      document.getElementById('manualLogForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const mins = parseInt(document.getElementById('manualMinutesInput').value, 10) || 0;
+        const subj = document.getElementById('manualSubjectInput').value.trim();
+        if (recordStudySession(mins * 60, 'ম্যানুয়াল', state.selectedDateKey, subj)) {
+          document.getElementById('manualLogModal').classList.add('hidden');
+          document.getElementById('manualLogModal').classList.remove('flex');
+          document.getElementById('manualLogForm').reset();
+          showToast('ম্যানুয়াল সেশন যোগ হয়েছে!', 'success');
+        }
+      });
+
+      // Live Room Controls
+      document.getElementById('guestUpgradeBtn').addEventListener('click', () => openAuthModal('signup'));
+      document.getElementById('liveStatusSelect').addEventListener('change', (e) => {
+        state.liveStatus = e.target.value;
+        if (state.inLiveRoom) broadcastLivePresence();
+      });
+      document.getElementById('liveSubjectInput').addEventListener('change', (e) => {
+        state.liveSubject = e.target.value.trim();
+        if (state.inLiveRoom) broadcastLivePresence();
+      });
+
+      // PDF Buttons
+      document.getElementById('quickPdfBtn').addEventListener('click', () => generateDailyPdf(toDateKey(new Date())));
+      document.getElementById('selectedDatePdfBtn').addEventListener('click', () => generateDailyPdf(state.selectedDateKey));
+      document.getElementById('generateCustomDatePdfBtn').addEventListener('click', () => {
+        const val = document.getElementById('pdfDateInput').value || toDateKey(new Date());
+        generateDailyPdf(val);
+      });
+      document.getElementById('generateMonthlyPdfBtn').addEventListener('click', generateMonthlyPdf);
+
+      // Goal & Backup
+      document.getElementById('dailyGoalInput').value = state.dailyGoalHours;
+      document.getElementById('saveGoalBtn').addEventListener('click', () => {
+        const val = parseFloat(document.getElementById('dailyGoalInput').value);
+        if (val > 0 && val <= 24) {
+          state.dailyGoalHours = val;
+          storage.set('sp_daily_goal', val);
+          renderTodayStats();
+          showToast(`দৈনিক লক্ষ্য ${val} ঘণ্টা সেট করা হয়েছে।`, 'success');
+        }
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        const payload = {
+          sessions: state.sessions,
+          presets: state.presets,
+          tasks: state.tasks,
+          dailyGoalHours: state.dailyGoalHours
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `StudyPulse-Backup-${toDateKey(new Date())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে!', 'success');
+      });
+
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const data = JSON.parse(ev.target.result);
+            if (Array.isArray(data.sessions)) {
+              state.sessions = data.sessions;
+              storage.set('sp_sessions', state.sessions);
+            }
+            if (Array.isArray(data.presets)) {
+              state.presets = data.presets;
+              storage.set('sp_presets', state.presets);
+            }
+            if (Array.isArray(data.tasks)) {
+              state.tasks = data.tasks;
+              storage.set('sp_tasks', state.tasks);
+            }
+            renderTodayStats();
+            renderPresets();
+            renderTasks();
+            renderCalendar();
+            showToast('ব্যাকআপ সফলভাবে রিস্টোর হয়েছে!', 'success');
+          } catch (err) {
+            showToast('ফাইলটি সঠিক JSON ফরম্যাটে নেই।', 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      // Supabase Config
+      document.getElementById('sbUrlInput').value = state.supabaseConfig.url || '';
+      document.getElementById('sbKeyInput').value = state.supabaseConfig.anonKey || '';
+      updateSupabaseBadge();
+
+      document.getElementById('saveSupabaseBtn').addEventListener('click', () => {
+        const url = document.getElementById('sbUrlInput').value.trim();
+        const anonKey = document.getElementById('sbKeyInput').value.trim();
+        if (!url.startsWith('https://') || !anonKey) {
+          showToast('সঠিক https:// Supabase URL এবং Anon Key দিন।', 'error');
+          return;
+        }
+        state.supabaseConfig = { url, anonKey };
+        storage.set('sp_supabase', state.supabaseConfig);
+        updateSupabaseBadge();
+        startSupabasePolling();
+        showToast('Supabase লাইভ সিঙ্ক কানেক্ট করা হয়েছে!', 'success');
+      });
+
+      document.getElementById('clearSupabaseBtn').addEventListener('click', () => {
+        state.supabaseConfig = { url: '', anonKey: '' };
+        storage.set('sp_supabase', state.supabaseConfig);
+        document.getElementById('sbUrlInput').value = '';
+        document.getElementById('sbKeyInput').value = '';
+        if (state.supabasePollTimer) clearInterval(state.supabasePollTimer);
+        state.livePeers = [...DEMO_COMPANIONS];
+        updateSupabaseBadge();
+        renderLiveRoom();
+        showToast('লোকাল মোডে ফিরে যাওয়া হয়েছে।');
+      });
+    }
+
+    function updateSupabaseBadge() {
+      const hasSb = Boolean(state.supabaseConfig && state.supabaseConfig.url && state.supabaseConfig.anonKey);
+      const tag = document.getElementById('supabaseStatusTag');
+      tag.textContent = hasSb ? 'Supabase কানেক্টেড' : 'লোকাল মোড চালু';
+      tag.className = hasSb
+        ? 'text-xs px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 font-semibold'
+        : 'text-xs px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium';
+    }
+
+    function startSupabasePolling() {
+      if (state.supabasePollTimer) clearInterval(state.supabasePollTimer);
+      if (state.supabaseConfig && state.supabaseConfig.url && state.supabaseConfig.anonKey) {
+        pollSupabaseLiveRoom();
+        state.supabasePollTimer = setInterval(pollSupabaseLiveRoom, 10000);
+      }
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      applyTheme();
+      document.getElementById('pdfDateInput').value = toDateKey(new Date());
+      initEventListeners();
+      loadPhase('focus');
+      renderPresets();
+      renderSoundButtons();
+      renderTodayStats();
+      renderTasks();
+      renderUserHeader();
+      switchTab('timer');
+      startSupabasePolling();
+      lucide.createIcons();
+
+      // Prompt Welcome/Auth modal on very first visit if no user/guest chosen yet
+      if (!state.currentUser) {
+        openAuthModal('signup');
+      }
+    });
+  </script>
+</body>
+</html>
