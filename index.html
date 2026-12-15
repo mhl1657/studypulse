@@ -566,7 +566,7 @@
     // =========================================================================
     const DEFAULT_SUPABASE_CONFIG = {
       url: 'https://ahohlvmehklzepetqrej.supabase.co',
-      anonKey: 'sb_publishable_aztk74IKz3tUsNyztO35bw_-FXp2yAP'
+      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFob2hsdm1laGtsemVwZXRxcmVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMjkwNDUsImV4cCI6MjExMjkwNTA0NX0.ZxlGEulSaPMTcw1Tl7MgMtTMLpaQ2-KN_xKVvC9S9AI'
     };
 
     // Safe Storage Helpers
@@ -795,7 +795,7 @@
           : 'nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-col items-center gap-0.5';
       });
       if (tabName === 'calendar') renderCalendar();
-      if (tabName === 'live') renderLiveRoom();
+      if (tabName === 'live') { renderLiveRoom(); pollSupabaseLiveRoom(); }
     }
 
     // =========================================================================
@@ -1327,7 +1327,7 @@
         if (isLeaving) {
           await fetch(`${base}/rest/v1/live_room?user_id=eq.${encodeURIComponent(peer.id)}`, { method: 'DELETE', headers });
         } else {
-          await fetch(`${base}/rest/v1/live_room`, {
+          await fetch(`${base}/rest/v1/live_room?on_conflict=user_id`, {
             method: 'POST',
             headers,
             body: JSON.stringify({
