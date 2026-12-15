@@ -30,10 +30,73 @@
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    .timer-ring-progress {
-      transition: stroke-dashoffset 0.35s linear;
-      transform: rotate(-90deg);
-      transform-origin: 50% 50%;
+    .flip-unit {
+      position: relative;
+      perspective: 700px;
+      border-radius: 1rem;
+      box-shadow: 0 12px 28px -8px rgba(79, 70, 229, 0.42), inset 0 1px 0 rgba(255,255,255,0.22);
+    }
+    .flip-half {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 50%;
+      overflow: hidden;
+      backface-visibility: hidden;
+    }
+    .flip-top {
+      top: 0;
+      border-radius: 1rem 1rem 0 0;
+      background: linear-gradient(180deg, #5B52F2 0%, #4F46E5 100%);
+      transform-origin: bottom center;
+    }
+    .flip-bottom {
+      bottom: 0;
+      border-radius: 0 0 1rem 1rem;
+      background: linear-gradient(180deg, #4338CA 0%, #3730A3 100%);
+      transform-origin: top center;
+    }
+    .flip-digit {
+      width: 100%;
+      height: 200%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+    .flip-bottom .flip-digit {
+      transform: translateY(-50%);
+    }
+    .flip-unit::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1.5px;
+      background: rgba(15, 23, 42, 0.32);
+      transform: translateY(-50%);
+      z-index: 20;
+      pointer-events: none;
+    }
+    .flip-flap-top {
+      z-index: 10;
+      animation: flipTopDown 0.22s ease-in forwards;
+    }
+    .flip-flap-bottom {
+      z-index: 10;
+      transform: rotateX(90deg);
+      animation: flipBottomDown 0.24s 0.20s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes flipTopDown {
+      0% { transform: rotateX(0deg); filter: brightness(1); }
+      100% { transform: rotateX(-90deg); filter: brightness(0.78); }
+    }
+    @keyframes flipBottomDown {
+      0% { transform: rotateX(90deg); filter: brightness(0.8); }
+      100% { transform: rotateX(0deg); filter: brightness(1); }
     }
     @keyframes pulseDot {
       0%, 100% { opacity: 1; transform: scale(1); }
@@ -81,6 +144,9 @@
         <button data-tab="live" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span> লাইভ রুম
         </button>
+        <button data-tab="leaderboard" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="trophy" class="w-4 h-4"></i> লিডারবোর্ড
+        </button>
         <button data-tab="settings" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
           <i data-lucide="file-text" class="w-4 h-4"></i> রিপোর্ট ও সেটিংস
         </button>
@@ -110,6 +176,9 @@
       <button data-tab="live" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5">
         <i data-lucide="users" class="w-4 h-4"></i> লাইভ রুম
       </button>
+      <button data-tab="leaderboard" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5">
+        <i data-lucide="trophy" class="w-4 h-4"></i> লিডারবোর্ড
+      </button>
       <button data-tab="settings" class="nav-tab-mobile flex-1 py-1.5 rounded-lg text-xs font-medium flex flex-col items-center gap-0.5">
         <i data-lucide="file-text" class="w-4 h-4"></i> রিপোর্ট
       </button>
@@ -117,53 +186,77 @@
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-6 pb-16">
+  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 pb-8">
     <!-- ================= TAB 1: TIMER ================= -->
-    <section id="tab-timer" class="tab-panel space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <section id="tab-timer" class="tab-panel space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- Left: Pomodoro & Stopwatch Card -->
-        <div class="lg:col-span-7 bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_4px_24px_-6px_rgba(15,23,42,0.06)] p-6 sm:p-9 flex flex-col items-center">
+        <div class="lg:col-span-7 bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_4px_24px_-6px_rgba(15,23,42,0.06)] p-4 sm:p-6 flex flex-col items-center">
           <!-- Mode Switcher: Pomodoro vs Stopwatch -->
-          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
-              <button id="modePomodoroBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">পোমোডোরো</button>
-              <button id="modeStopwatchBtn" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition">ফ্রি স্টপওয়াচ</button>
+              <button id="modePomodoroBtn" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold transition">পোমোডোরো</button>
+              <button id="modeStopwatchBtn" class="px-3 py-1 rounded-lg text-xs sm:text-sm font-semibold transition">ফ্রি স্টপওয়াচ</button>
             </div>
-            <button id="openCustomPresetBtn" class="text-xs sm:text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
-              <i data-lucide="sliders-horizontal" class="w-4 h-4"></i> কাস্টম সিস্টেম তৈরি
+            <button id="openCustomPresetBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> কাস্টম সিস্টেম তৈরি
             </button>
           </div>
 
           <!-- Presets Strip (Visible in Pomodoro Mode) -->
-          <div id="presetsContainer" class="w-full flex flex-wrap gap-2 mb-5 justify-center"></div>
+          <div id="presetsContainer" class="w-full flex flex-wrap gap-1.5 mb-3 justify-center"></div>
 
           <!-- Phase Selector (Focus / Short Break / Long Break) -->
-          <div id="phaseSelector" class="flex items-center gap-2 mb-6">
+          <div id="phaseSelector" class="flex items-center gap-2 mb-4">
             <button data-phase="focus" class="phase-btn px-3 py-1 rounded-full text-xs font-semibold transition">ফোকাস</button>
             <button data-phase="shortBreak" class="phase-btn px-3 py-1 rounded-full text-xs font-semibold transition">শর্ট ব্রেক</button>
             <button data-phase="longBreak" class="phase-btn px-3 py-1 rounded-full text-xs font-semibold transition">লং ব্রেক</button>
           </div>
 
-          <!-- Circular Timer Ring -->
-          <div class="relative w-60 h-60 sm:w-64 sm:h-64 flex items-center justify-center mb-6">
-            <svg class="w-full h-full" viewBox="0 0 240 240">
-              <circle cx="120" cy="120" r="106" fill="none" stroke="currentColor" class="text-slate-100 dark:text-slate-800/90" stroke-width="6"></circle>
-              <circle id="timerRing" cx="120" cy="120" r="106" fill="none" stroke="currentColor" class="text-indigo-600 dark:text-indigo-400 timer-ring-progress" stroke-width="6" stroke-linecap="round" stroke-dasharray="666.02" stroke-dashoffset="0"></circle>
-            </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-4">
-              <span id="timerPhaseLabel" class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">ফোকাস সেশন</span>
-              <div id="timerDisplay" class="text-5xl sm:text-6xl font-extrabold tabular-nums tracking-tight">25:00</div>
-              <span id="timerSubStatus" class="text-xs text-slate-500 dark:text-slate-400 mt-2">শুরু করতে প্রস্তুত</span>
+          <!-- Flip Clock Display -->
+          <div class="w-full max-w-md flex flex-col items-center mb-4">
+            <span id="timerPhaseLabel" class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-2">ফোকাস সেশন</span>
+            <div id="timerDisplay" class="flex items-center justify-center gap-2.5 sm:gap-3.5 select-none">
+              <!-- Hours Card (shown only when >= 1 hour) -->
+              <div id="flipHoursWrap" class="hidden items-center gap-2.5 sm:gap-3.5">
+                <div id="flipHoursUnit" class="flip-unit w-20 h-24 sm:w-24 sm:h-28">
+                  <div class="flip-half flip-top"><div class="flip-digit text-5xl sm:text-6xl font-extrabold tracking-tight" data-val="top">00</div></div>
+                  <div class="flip-half flip-bottom"><div class="flip-digit text-5xl sm:text-6xl font-extrabold tracking-tight" data-val="bot">00</div></div>
+                  <span class="absolute bottom-1.5 left-2.5 z-30 text-[9px] font-semibold tracking-wider text-white/75">ঘণ্টা</span>
+                </div>
+                <span class="text-2xl sm:text-3xl font-bold text-indigo-400 dark:text-indigo-500">:</span>
+              </div>
+              <!-- Minutes Card -->
+              <div id="flipMinutesUnit" class="flip-unit w-28 h-28 sm:w-32 sm:h-32">
+                <div class="flip-half flip-top"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="top">25</div></div>
+                <div class="flip-half flip-bottom"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="bot">25</div></div>
+                <span class="absolute bottom-1.5 left-3 z-30 text-[10px] font-semibold tracking-wider text-white/75">মিনিট</span>
+              </div>
+              <span class="text-3xl sm:text-4xl font-bold text-indigo-400 dark:text-indigo-500">:</span>
+              <!-- Seconds Card -->
+              <div id="flipSecondsUnit" class="flip-unit w-28 h-28 sm:w-32 sm:h-32">
+                <div class="flip-half flip-top"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="top">00</div></div>
+                <div class="flip-half flip-bottom"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="bot">00</div></div>
+                <span class="absolute bottom-1.5 right-3 z-30 text-[10px] font-semibold tracking-wider text-white/75">সেকেন্ড</span>
+              </div>
+            </div>
+
+            <!-- Linear Loading / Progress Bar Below Flip Clock -->
+            <div class="w-full max-w-xs sm:max-w-sm mt-3.5">
+              <div class="w-full h-2 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden">
+                <div id="timerProgressBar" class="h-full bg-gradient-to-r from-indigo-600 to-cyan-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
+                <span id="timerSubStatus">শুরু করতে প্রস্তুত</span>
+                <span id="timerProgressPct" class="font-semibold tabular-nums text-indigo-600 dark:text-indigo-400">0%</span>
+              </div>
             </div>
           </div>
 
           <!-- Optional Subject Input -->
-          <div class="w-full max-w-md mb-5">
-            <label for="subjectInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1.5">
-              কোন বিষয় পড়ছেন? <span class="text-slate-400">(সম্পূর্ণ ঐচ্ছিক — না লিখলেও চলবে)</span>
-            </label>
+          <div class="w-full max-w-md mb-4">
             <div class="relative">
-              <input id="subjectInput" type="text" placeholder="যেমন: পদার্থবিজ্ঞান, গণিত, বা ফাঁকা রাখুন..." class="w-full px-4 py-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-800/50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:bg-white dark:focus:bg-slate-800 transition" />
+              <input id="subjectInput" type="text" placeholder="কোন বিষয় পড়ছেন? (সম্পূর্ণ ঐচ্ছিক — ফাঁকা রাখতে পারেন)" class="w-full px-4 py-2 rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-slate-50/70 dark:bg-slate-800/50 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:bg-white dark:focus:bg-slate-800 transition" />
               <button id="clearSubjectBtn" title="মুছুন" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
                 <i data-lucide="x" class="w-4 h-4"></i>
               </button>
@@ -171,48 +264,48 @@
           </div>
 
           <!-- Primary Controls -->
-          <div class="flex flex-wrap items-center justify-center gap-3 w-full">
-            <button id="startPauseBtn" class="px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2">
-              <i data-lucide="play" class="w-5 h-5"></i> <span>শুরু করুন</span>
+          <div class="flex flex-wrap items-center justify-center gap-2.5 w-full">
+            <button id="startPauseBtn" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2">
+              <i data-lucide="play" class="w-4 h-4"></i> <span>শুরু করুন</span>
             </button>
-            <button id="resetTimerBtn" class="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium text-sm transition flex items-center gap-1.5">
+            <button id="resetTimerBtn" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium text-sm transition flex items-center gap-1.5">
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i> রিসেট
             </button>
-            <button id="saveSessionBtn" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm transition flex items-center gap-1.5">
+            <button id="saveSessionBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm transition flex items-center gap-1.5">
               <i data-lucide="check-circle-2" class="w-4 h-4"></i> সেশন সেভ করুন
             </button>
           </div>
         </div>
 
         <!-- Right: Daily Stats, Ambient Sound & Quick Tasks -->
-        <div class="lg:col-span-5 space-y-5">
+        <div class="lg:col-span-5 space-y-4">
           <!-- Today Summary Card -->
-          <div class="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="font-bold text-base flex items-center gap-2">
-                <i data-lucide="flame" class="w-5 h-5 text-amber-500"></i> আজকের পড়াশোনা
+          <div class="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5">
+              <h2 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                <i data-lucide="flame" class="w-4 h-4 text-amber-500"></i> আজকের পড়াশোনা
               </h2>
-              <button id="quickPdfBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition flex items-center gap-1">
+              <button id="quickPdfBtn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition flex items-center gap-1">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i> আজকের PDF
               </button>
             </div>
-            <div class="grid grid-cols-3 gap-3 mb-4">
-              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+            <div class="grid grid-cols-3 gap-2.5 mb-3">
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
                 <div class="text-[11px] text-slate-500 dark:text-slate-400">মোট সময়</div>
-                <div id="todayTotalDisplay" class="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums mt-0.5">0m</div>
+                <div id="todayTotalDisplay" class="text-base sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">0m</div>
               </div>
-              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
                 <div class="text-[11px] text-slate-500 dark:text-slate-400">সেশন</div>
-                <div id="todaySessionsDisplay" class="text-lg font-extrabold tabular-nums mt-0.5">0</div>
+                <div id="todaySessionsDisplay" class="text-base sm:text-lg font-extrabold tabular-nums">0</div>
               </div>
-              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
                 <div class="text-[11px] text-slate-500 dark:text-slate-400">স্ট্রিক</div>
-                <div id="streakDisplay" class="text-lg font-extrabold text-amber-500 tabular-nums mt-0.5">0 দিন</div>
+                <div id="streakDisplay" class="text-base sm:text-lg font-extrabold text-amber-500 tabular-nums">0 দিন</div>
               </div>
             </div>
             <!-- Goal Progress -->
             <div>
-              <div class="flex justify-between text-xs mb-1.5">
+              <div class="flex justify-between text-xs mb-1">
                 <span class="text-slate-500 dark:text-slate-400">দৈনিক লক্ষ্য (<span id="dailyGoalLabel">4 ঘণ্টা</span>)</span>
                 <span id="dailyGoalPercent" class="font-semibold text-indigo-600 dark:text-indigo-400">0%</span>
               </div>
@@ -223,8 +316,8 @@
           </div>
 
           <!-- Ambient Focus Sound -->
-          <div class="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-3">
+          <div class="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-4 sm:p-5">
+            <div class="flex items-center justify-between mb-2.5">
               <h2 class="font-bold text-sm flex items-center gap-2">
                 <i data-lucide="headphones" class="w-4 h-4 text-indigo-500"></i> ফোকাস সাউন্ড ও অ্যালার্ট
               </h2>
@@ -234,22 +327,22 @@
               </label>
             </div>
             <div class="grid grid-cols-3 gap-2">
-              <button data-sound="off" class="sound-btn px-2.5 py-2 rounded-xl border text-xs font-medium transition">বন্ধ</button>
-              <button data-sound="rain" class="sound-btn px-2.5 py-2 rounded-xl border text-xs font-medium transition">বৃষ্টির শব্দ</button>
-              <button data-sound="brown" class="sound-btn px-2.5 py-2 rounded-xl border text-xs font-medium transition">ডিপ ফোকাস</button>
+              <button data-sound="off" class="sound-btn px-2.5 py-1.5 rounded-xl border text-xs font-medium transition">বন্ধ</button>
+              <button data-sound="rain" class="sound-btn px-2.5 py-1.5 rounded-xl border text-xs font-medium transition">বৃষ্টির শব্দ</button>
+              <button data-sound="brown" class="sound-btn px-2.5 py-1.5 rounded-xl border text-xs font-medium transition">ডিপ ফোকাস</button>
             </div>
           </div>
 
           <!-- Session Checklist -->
-          <div class="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-5 sm:p-6">
-            <h2 class="font-bold text-sm flex items-center gap-2 mb-3">
+          <div class="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-4 sm:p-5">
+            <h2 class="font-bold text-sm flex items-center gap-2 mb-2.5">
               <i data-lucide="list-checks" class="w-4 h-4 text-emerald-500"></i> আজকের পড়াশোনার টাস্ক
             </h2>
-            <form id="taskForm" class="flex gap-2 mb-3">
-              <input id="taskInput" type="text" placeholder="নতুন টাস্ক লিখুন..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">যোগ</button>
+            <form id="taskForm" class="flex gap-2 mb-2.5">
+              <input id="taskInput" type="text" placeholder="নতুন টাস্ক লিখুন..." class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition">যোগ</button>
             </form>
-            <ul id="taskList" class="space-y-2 max-h-44 overflow-y-auto"></ul>
+            <ul id="taskList" class="space-y-1.5 max-h-28 overflow-y-auto"></ul>
           </div>
         </div>
       </div>
@@ -372,7 +465,38 @@
       <div id="liveRoomGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
 
-    <!-- ================= TAB 4: REPORT & SETTINGS ================= -->
+    <!-- ================= TAB 4: LEADERBOARD ================= -->
+    <section id="tab-leaderboard" class="tab-panel hidden space-y-5">
+      <div class="bg-gradient-to-br from-indigo-600 via-indigo-600 to-violet-600 text-white rounded-3xl p-5 sm:p-6 shadow-lg shadow-indigo-500/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+            <span class="text-xs font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">প্রতি ৪ সেকেন্ডে লাইভ আপডেট</span>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold flex items-center gap-2">
+            <i data-lucide="trophy" class="w-6 h-6 text-amber-300"></i> স্টাডি লিডারবোর্ড
+          </h2>
+          <p class="text-indigo-100 text-xs sm:text-sm mt-0.5">রাত ১২টা থেকে নতুন দিন হিসাব • ৭ দিনে সপ্তাহ • চলতি মাস ও সর্বমোট</p>
+        </div>
+        <div class="flex flex-wrap gap-1.5 bg-black/20 p-1.5 rounded-2xl">
+          <button data-lb-period="today" class="lb-period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">আজ</button>
+          <button data-lb-period="week" class="lb-period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">৭ দিন</button>
+          <button data-lb-period="month" class="lb-period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">এই মাস</button>
+          <button data-lb-period="total" class="lb-period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">সর্বমোট</button>
+        </div>
+      </div>
+
+      <!-- Leaderboard List -->
+      <div class="bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_2px_16px_-6px_rgba(15,23,42,0.05)] p-5 sm:p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h3 id="lbSectionHeading" class="font-bold text-base">আজকের সেরা শিক্ষার্থীরা</h3>
+          <span id="lbLastUpdated" class="text-[11px] text-slate-400">সিঙ্ক হচ্ছে...</span>
+        </div>
+        <div id="leaderboardList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: REPORT & SETTINGS ================= -->
     <section id="tab-settings" class="tab-panel hidden space-y-6">
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- PDF Report Export Card -->
@@ -463,7 +587,7 @@
         </div>
         <div>
           <h2 class="font-bold text-lg">Monojog-এ স্বাগতম</h2>
-          <p class="text-xs text-slate-500 dark:text-slate-400">যেকোনো ইমেইল দিয়ে অ্যাকাউন্ট খুলুন অথবা গেস্ট হিসেবে চালান</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">ইমেইল বা মোবাইল নাম্বার দিয়ে অ্যাকাউন্ট খুলুন অথবা গেস্ট হিসেবে চালান</p>
         </div>
       </div>
 
@@ -476,7 +600,7 @@
 
       <!-- Auth Tabs -->
       <div id="authFormContainer">
-        <div class="grid grid-cols-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
+        <div id="authTabsHeader" class="grid grid-cols-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl mb-4">
           <button id="authTabSignup" class="py-1.5 rounded-lg text-sm font-semibold transition">নতুন অ্যাকাউন্ট</button>
           <button id="authTabLogin" class="py-1.5 rounded-lg text-sm font-semibold transition">লগইন</button>
         </div>
@@ -487,11 +611,14 @@
             <input id="authName" type="text" placeholder="যেমন: রাফি আহমেদ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label for="authEmail" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">ইমেইল (যেকোনো ইমেইল গ্রহণযোগ্য)</label>
-            <input id="authEmail" type="email" required placeholder="name@example.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <label for="authEmail" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">ইমেইল বা মোবাইল নাম্বার</label>
+            <input id="authEmail" type="text" required placeholder="name@example.com অথবা 017xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <div>
-            <label for="authPassword" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">পাসওয়ার্ড</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="authPassword" class="block text-xs font-medium text-slate-600 dark:text-slate-300">পাসওয়ার্ড</label>
+              <button type="button" id="forgotPasswordBtn" class="hidden text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">পাসওয়ার্ড ভুলে গেছেন?</button>
+            </div>
             <input id="authPassword" type="password" required minlength="4" placeholder="কমপক্ষে ৪ অক্ষর" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
           <p id="authErrorMsg" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
@@ -499,6 +626,37 @@
             অ্যাকাউন্ট তৈরি করুন
           </button>
         </form>
+
+        <!-- Forgot Password & OTP Box -->
+        <div id="forgotPasswordBox" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold">পাসওয়ার্ড রিসেট (OTP)</h3>
+            <button type="button" id="backToLoginBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">লগইনে ফিরে যান</button>
+          </div>
+          <div id="forgotStep1" class="space-y-3">
+            <div>
+              <label for="forgotIdentifierInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">আপনার অ্যাকাউন্টের ইমেইল বা মোবাইল নাম্বার</label>
+              <input id="forgotIdentifierInput" type="text" placeholder="name@example.com অথবা 017xxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button type="button" id="sendOtpBtn" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm transition">OTP পাঠান</button>
+          </div>
+          <div id="forgotStep2" class="hidden space-y-3">
+            <div id="otpDemoNotice" class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-xs text-emerald-800 dark:text-emerald-200"></div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="otpCodeInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300">৬-সংখ্যার OTP কোড</label>
+                <button type="button" id="resendOtpBtn" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">আবার পাঠান</button>
+              </div>
+              <input id="otpCodeInput" type="text" maxlength="6" placeholder="৬-সংখ্যার কোড লিখুন" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm tracking-widest font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="newPasswordInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">নতুন পাসওয়ার্ড</label>
+              <input id="newPasswordInput" type="password" minlength="4" placeholder="কমপক্ষে ৪ অক্ষর" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button type="button" id="resetPasswordBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm transition">পাসওয়ার্ড পরিবর্তন করুন</button>
+          </div>
+          <p id="forgotErrorMsg" class="hidden text-xs text-rose-600 dark:text-rose-400 font-medium"></p>
+        </div>
 
         <div class="my-4 flex items-center gap-3">
           <div class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></div>
@@ -678,6 +836,9 @@
       liveSubject: '',
       liveStartedAt: null,
       livePeers: [],
+      leaderboardPeriod: 'today',
+      leaderboardEntries: [],
+      leaderboardPollTimer: null,
       supabaseConfig: (DEFAULT_SUPABASE_CONFIG.url && DEFAULT_SUPABASE_CONFIG.anonKey) ? DEFAULT_SUPABASE_CONFIG : storage.get('sp_supabase', DEFAULT_SUPABASE_CONFIG),
       supabasePollTimer: null
     };
@@ -811,6 +972,7 @@
       });
       if (tabName === 'calendar') renderCalendar();
       if (tabName === 'live') { renderLiveRoom(); pollSupabaseLiveRoom(); }
+      if (tabName === 'leaderboard') { renderLeaderboard(); syncLeaderboardToSupabase(); pollLeaderboardFromSupabase(); }
     }
 
     // =========================================================================
@@ -842,7 +1004,14 @@
         return;
       }
 
+      const isForgot = state.authMode === 'forgot';
       const isSignup = state.authMode === 'signup';
+      document.getElementById('authTabsHeader').classList.toggle('hidden', isForgot);
+      document.getElementById('authForm').classList.toggle('hidden', isForgot);
+      document.getElementById('forgotPasswordBox').classList.toggle('hidden', !isForgot);
+
+      if (isForgot) return;
+
       document.getElementById('authTabSignup').className = isSignup
         ? 'py-1.5 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm transition'
         : 'py-1.5 rounded-lg text-sm font-medium text-slate-500 transition';
@@ -851,6 +1020,7 @@
         : 'py-1.5 rounded-lg text-sm font-medium text-slate-500 transition';
 
       document.getElementById('authNameWrap').classList.toggle('hidden', !isSignup);
+      document.getElementById('forgotPasswordBtn').classList.toggle('hidden', isSignup);
       document.getElementById('authSubmitBtn').textContent = isSignup ? 'অ্যাকাউন্ট তৈরি করুন' : 'লগইন করুন';
     }
 
@@ -970,6 +1140,8 @@
       storage.set('sp_sessions', state.sessions);
       renderTodayStats();
       if (state.activeTab === 'calendar') renderCalendar();
+      if (state.activeTab === 'leaderboard') renderLeaderboard();
+      syncLeaderboardToSupabase();
       return true;
     }
 
@@ -1021,6 +1193,40 @@
       });
     }
 
+    function updateFlipUnit(unitId, nextVal, sizeClasses) {
+      const unit = document.getElementById(unitId);
+      if (!unit) return;
+      const topDigit = unit.querySelector('[data-val="top"]');
+      const botDigit = unit.querySelector('[data-val="bot"]');
+      const prevVal = unit.dataset.currentVal || topDigit.textContent;
+      if (prevVal === nextVal) return;
+
+      unit.dataset.currentVal = nextVal;
+      // Remove any previous animated flaps
+      unit.querySelectorAll('.flip-flap-top, .flip-flap-bottom').forEach(el => el.remove());
+
+      // Static top shows new value; static bottom holds old value until bottom flap lands
+      topDigit.textContent = nextVal;
+      botDigit.textContent = prevVal;
+
+      const flapTop = document.createElement('div');
+      flapTop.className = 'flip-half flip-top flip-flap-top';
+      flapTop.innerHTML = `<div class="flip-digit ${sizeClasses} font-extrabold tracking-tight">${prevVal}</div>`;
+
+      const flapBot = document.createElement('div');
+      flapBot.className = 'flip-half flip-bottom flip-flap-bottom';
+      flapBot.innerHTML = `<div class="flip-digit ${sizeClasses} font-extrabold tracking-tight">${nextVal}</div>`;
+
+      unit.appendChild(flapTop);
+      unit.appendChild(flapBot);
+
+      setTimeout(() => {
+        botDigit.textContent = nextVal;
+        flapTop.remove();
+        flapBot.remove();
+      }, 450);
+    }
+
     function renderTimerUI() {
       // Mode buttons
       const isPomo = state.timerMode === 'pomodoro';
@@ -1039,23 +1245,39 @@
           : 'phase-btn px-3 py-1 rounded-full text-xs font-medium text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
       });
 
-      // Clock & Ring
-      document.getElementById('timerDisplay').textContent = formatTimerClock(state.remainingSeconds);
+      // Flip Clock & Linear Progress Bar
+      const totalSec = Math.max(0, Math.floor(state.remainingSeconds));
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+
+      const hrsWrap = document.getElementById('flipHoursWrap');
+      if (hrs > 0) {
+        hrsWrap.classList.remove('hidden');
+        hrsWrap.classList.add('flex');
+      } else {
+        hrsWrap.classList.add('hidden');
+        hrsWrap.classList.remove('flex');
+      }
+
+      updateFlipUnit('flipHoursUnit', String(hrs).padStart(2, '0'), hrs > 0 ? 'text-5xl sm:text-6xl' : 'text-5xl sm:text-6xl');
+      updateFlipUnit('flipMinutesUnit', String(mins).padStart(2, '0'), 'text-6xl sm:text-7xl');
+      updateFlipUnit('flipSecondsUnit', String(secs).padStart(2, '0'), 'text-6xl sm:text-7xl');
+
       const phaseNames = { focus: 'ফোকাস সেশন', shortBreak: 'শর্ট ব্রেক', longBreak: 'লং ব্রেক' };
       document.getElementById('timerPhaseLabel').textContent = isPomo ? phaseNames[state.phase] : 'ফ্রি স্টাডি স্টপওয়াচ';
       document.getElementById('timerSubStatus').textContent = state.isRunning
         ? (state.elapsedFocusSeconds > 0 ? `এই সেশনে পড়া: ${formatDuration(state.elapsedFocusSeconds)}` : 'চলছে...')
         : (state.elapsedFocusSeconds > 0 ? `বিরতিতে আছে (${formatDuration(state.elapsedFocusSeconds)})` : 'শুরু করতে প্রস্তুত');
 
-      const ring = document.getElementById('timerRing');
-      const circumference = 2 * Math.PI * 106; // 666.02
-      let ratio = 1;
+      let pct = 0;
       if (isPomo) {
-        ratio = state.totalPhaseSeconds > 0 ? (state.remainingSeconds / state.totalPhaseSeconds) : 0;
+        pct = state.totalPhaseSeconds > 0 ? Math.min(100, Math.max(0, Math.round(((state.totalPhaseSeconds - state.remainingSeconds) / state.totalPhaseSeconds) * 100))) : 0;
       } else {
-        ratio = (state.remainingSeconds % 3600) / 3600;
+        pct = Math.round(((state.remainingSeconds % 60) / 60) * 100);
       }
-      ring.style.strokeDashoffset = circumference * (1 - ratio);
+      document.getElementById('timerProgressBar').style.width = `${pct}%`;
+      document.getElementById('timerProgressPct').textContent = `${pct}%`;
 
       // Start/Pause button
       const btn = document.getElementById('startPauseBtn');
@@ -1394,6 +1616,182 @@
       } catch (e) {}
     }
 
+    // =========================================================================
+    // LEADERBOARD (MIDNIGHT RESET, 7-DAY WEEK, CURRENT MONTH, ALL-TIME + 4S SYNC)
+    // =========================================================================
+    function getWeekStartDateKey() {
+      const d = new Date();
+      d.setDate(d.getDate() - 6);
+      return toDateKey(d);
+    }
+
+    function computeMyLeaderboardStats() {
+      const todayKey = toDateKey(new Date());
+      const weekStartKey = getWeekStartDateKey();
+      const monthKey = todayKey.slice(0, 7);
+      const liveExtra = (state.isRunning && (state.timerMode === 'stopwatch' || state.phase === 'focus'))
+        ? state.elapsedFocusSeconds
+        : 0;
+
+      let todaySec = liveExtra;
+      let weekSec = liveExtra;
+      let monthSec = liveExtra;
+      let totalSec = liveExtra;
+
+      state.sessions.forEach(sess => {
+        const dur = sess.durationSec || 0;
+        totalSec += dur;
+        if (sess.dateKey === todayKey) todaySec += dur;
+        if (sess.dateKey >= weekStartKey && sess.dateKey <= todayKey) weekSec += dur;
+        if (sess.dateKey && sess.dateKey.startsWith(monthKey)) monthSec += dur;
+      });
+
+      return {
+        user_id: (state.currentUser && !state.currentUser.isGuest) ? state.currentUser.id : 'local_self',
+        display_name: (state.currentUser && !state.currentUser.isGuest) ? state.currentUser.name : 'আপনি (গেস্ট)',
+        date_key: todayKey,
+        month_key: monthKey,
+        today_sec: todaySec,
+        week_sec: weekSec,
+        month_sec: monthSec,
+        total_sec: totalSec,
+        is_running: state.isRunning && (state.timerMode === 'stopwatch' || state.phase === 'focus'),
+        updated_at: new Date().toISOString()
+      };
+    }
+
+    async function syncLeaderboardToSupabase() {
+      if (!state.currentUser || state.currentUser.isGuest) return;
+      const { url, anonKey } = state.supabaseConfig || {};
+      if (!url || !anonKey || !url.startsWith('https://')) return;
+      const base = url.replace(/\/$/, '');
+      const stats = computeMyLeaderboardStats();
+      const headers = {
+        'apikey': anonKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates'
+      };
+      if (anonKey.startsWith('eyJ')) headers['Authorization'] = `Bearer ${anonKey}`;
+      try {
+        await fetch(`${base}/rest/v1/study_leaderboard?on_conflict=user_id`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(stats)
+        });
+      } catch (e) {}
+    }
+
+    async function pollLeaderboardFromSupabase() {
+      const { url, anonKey } = state.supabaseConfig || {};
+      if (!url || !anonKey || !url.startsWith('https://')) {
+        if (state.activeTab === 'leaderboard') renderLeaderboard();
+        return;
+      }
+      const base = url.replace(/\/$/, '');
+      const todayKey = toDateKey(new Date());
+      const monthKey = todayKey.slice(0, 7);
+      try {
+        const pollHeaders = { 'apikey': anonKey };
+        if (anonKey.startsWith('eyJ')) pollHeaders['Authorization'] = `Bearer ${anonKey}`;
+        const res = await fetch(`${base}/rest/v1/study_leaderboard?select=*`, { headers: pollHeaders });
+        if (!res.ok) {
+          if (state.activeTab === 'leaderboard') renderLeaderboard();
+          return;
+        }
+        const rows = await res.json();
+        state.leaderboardEntries = rows.map(r => ({
+          user_id: r.user_id,
+          display_name: r.display_name || 'শিক্ষার্থী',
+          today_sec: r.date_key === todayKey ? (r.today_sec || 0) : 0,
+          week_sec: r.week_sec || 0,
+          month_sec: r.month_key === monthKey ? (r.month_sec || 0) : 0,
+          total_sec: r.total_sec || 0,
+          is_running: Boolean(r.is_running) && (Date.now() - new Date(r.updated_at).getTime() < 20000),
+          updated_at: r.updated_at
+        }));
+      } catch (e) {}
+      if (state.activeTab === 'leaderboard') renderLeaderboard();
+    }
+
+    function renderLeaderboard() {
+      const headings = {
+        today: 'আজকের সেরা শিক্ষার্থীরা (রাত ১২টা থেকে)',
+        week: 'গত ৭ দিনের সেরা শিক্ষার্থীরা',
+        month: 'চলতি মাসের সেরা শিক্ষার্থীরা',
+        total: 'সর্বমোট পড়াশোনার শীর্ষ তালিকা'
+      };
+      document.getElementById('lbSectionHeading').textContent = headings[state.leaderboardPeriod] || headings.today;
+
+      document.querySelectorAll('.lb-period-btn').forEach(btn => {
+        const active = btn.dataset.lbPeriod === state.leaderboardPeriod;
+        btn.className = active
+          ? 'lb-period-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-indigo-700 shadow-sm transition'
+          : 'lb-period-btn px-3 py-1.5 rounded-xl text-xs font-semibold text-white/85 hover:bg-white/15 transition';
+      });
+
+      const myStats = computeMyLeaderboardStats();
+      const map = new Map();
+      state.leaderboardEntries.forEach(item => map.set(item.user_id, { ...item }));
+      map.set(myStats.user_id, myStats);
+
+      const fieldMap = { today: 'today_sec', week: 'week_sec', month: 'month_sec', total: 'total_sec' };
+      const sortKey = fieldMap[state.leaderboardPeriod] || 'today_sec';
+
+      const sorted = Array.from(map.values())
+        .sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0));
+
+      const listEl = document.getElementById('leaderboardList');
+      listEl.innerHTML = '';
+
+      if (sorted.length === 0) {
+        listEl.innerHTML = '<div class="text-sm text-slate-400 text-center py-8">এখনো কোনো পড়াশোনার ডেটা নেই।</div>';
+      } else {
+        sorted.forEach((entry, idx) => {
+          const rank = idx + 1;
+          const isSelf = entry.user_id === myStats.user_id;
+          const sec = entry[sortKey] || 0;
+          const badgeColors = rank === 1
+            ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300 border-amber-300'
+            : (rank === 2
+              ? 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200 border-slate-300'
+              : (rank === 3
+                ? 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300 border-orange-300'
+                : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border-transparent'));
+
+          const row = document.createElement('div');
+          row.className = `flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition ${
+            isSelf
+              ? 'bg-indigo-50/70 dark:bg-indigo-950/40 border-indigo-200 dark:border-indigo-800'
+              : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-100 dark:border-slate-800'
+          }`;
+
+          row.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-8 h-8 rounded-xl border flex items-center justify-center font-extrabold text-xs shrink-0 ${badgeColors}">
+                ${rank <= 3 ? (rank === 1 ? '🥇' : rank === 2 ? '🥈' : '🥉') : '#' + rank}
+              </div>
+              <div class="w-9 h-9 rounded-full ${isSelf ? 'bg-indigo-600 text-white' : 'bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300'} flex items-center justify-center font-bold text-sm shrink-0">
+                ${escapeHtml((entry.display_name || 'U').charAt(0).toUpperCase())}
+              </div>
+              <div class="min-w-0">
+                <div class="font-bold text-sm truncate flex items-center gap-1.5">
+                  <span>${escapeHtml(entry.display_name)}</span>
+                  ${isSelf ? '<span class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">(আপনি)</span>' : ''}
+                  ${entry.is_running ? '<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>পড়ছেন</span>' : ''}
+                </div>
+                <div class="text-[11px] text-slate-400">আজ: ${formatDuration(entry.today_sec)} • মোট: ${formatDuration(entry.total_sec)}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-base sm:text-lg font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDuration(sec)}</div>
+            </div>
+          `;
+          listEl.appendChild(row);
+        });
+      }
+      document.getElementById('lbLastUpdated').textContent = 'আপডেট: ' + new Date().toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
     function renderLiveRoom() {
       const isLoggedIn = Boolean(state.currentUser && !state.currentUser.isGuest);
       const hasSb = Boolean(state.supabaseConfig && state.supabaseConfig.url && state.supabaseConfig.anonKey);
@@ -1710,6 +2108,14 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
+      // Leaderboard Period Filter Buttons
+      document.querySelectorAll('.lb-period-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.leaderboardPeriod = btn.dataset.lbPeriod;
+          renderLeaderboard();
+        });
+      });
+
       // User Menu & Auth Modal
       document.getElementById('userMenuBtn').addEventListener('click', () => openAuthModal('signup'));
       document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
@@ -1739,19 +2145,31 @@
         renderUserHeader();
         showToast('লগআউট সম্পন্ন হয়েছে।');
       });
+      function parseIdentifier(raw) {
+        const val = String(raw || '').trim();
+        if (val.includes('@')) {
+          const ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
+          return ok ? { valid: true, value: val.toLowerCase(), type: 'email' } : { valid: false };
+        }
+        const digits = val.replace(/[\s\-()]/g, '');
+        const ok = /^\+?\d{10,15}$/.test(digits);
+        return ok ? { valid: true, value: digits, type: 'phone' } : { valid: false };
+      }
+
       document.getElementById('authForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const errEl = document.getElementById('authErrorMsg');
         errEl.classList.add('hidden');
-        const email = document.getElementById('authEmail').value.trim().toLowerCase();
+        const parsed = parseIdentifier(document.getElementById('authEmail').value);
         const password = document.getElementById('authPassword').value;
         const name = document.getElementById('authName').value.trim();
 
-        if (!email || !email.includes('@')) {
-          errEl.textContent = 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা লিখুন।';
+        if (!parsed.valid) {
+          errEl.textContent = 'অনুগ্রহ করে সঠিক ইমেইল অথবা মোবাইল নাম্বার লিখুন।';
           errEl.classList.remove('hidden');
           return;
         }
+        const identifier = parsed.value;
 
         if (state.authMode === 'signup') {
           if (!name) {
@@ -1759,13 +2177,13 @@
             errEl.classList.remove('hidden');
             return;
           }
-          const exists = state.accounts.find(a => a.email === email);
+          const exists = state.accounts.find(a => a.email === identifier);
           if (exists) {
-            errEl.textContent = 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন ট্যাবে যান।';
+            errEl.textContent = 'এই ইমেইল বা মোবাইল নাম্বার দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন ট্যাবে যান।';
             errEl.classList.remove('hidden');
             return;
           }
-          const newAcc = { id: 'usr_' + Date.now(), name, email, password, isGuest: false };
+          const newAcc = { id: 'usr_' + Date.now(), name, email: identifier, password, isGuest: false };
           state.accounts.push(newAcc);
           storage.set('sp_accounts', state.accounts);
           state.currentUser = { id: newAcc.id, name: newAcc.name, email: newAcc.email, isGuest: false };
@@ -1774,9 +2192,9 @@
           renderUserHeader();
           showToast(`স্বাগতম, ${newAcc.name}! আপনার অ্যাকাউন্ট তৈরি হয়েছে।`, 'success');
         } else {
-          const found = state.accounts.find(a => a.email === email && a.password === password);
+          const found = state.accounts.find(a => a.email === identifier && a.password === password);
           if (!found) {
-            errEl.textContent = 'ইমেইল অথবা পাসওয়ার্ড মেলেনি। নতুন হলে অ্যাকাউন্ট তৈরি করুন।';
+            errEl.textContent = 'ইমেইল/মোবাইল অথবা পাসওয়ার্ড মেলেনি।';
             errEl.classList.remove('hidden');
             return;
           }
@@ -1786,6 +2204,82 @@
           renderUserHeader();
           showToast(`ফিরে আসায় স্বাগতম, ${found.name}!`, 'success');
         }
+      });
+
+      // Forgot Password & OTP Flow
+      function triggerOtpSend() {
+        const errEl = document.getElementById('forgotErrorMsg');
+        errEl.classList.add('hidden');
+        const parsed = parseIdentifier(document.getElementById('forgotIdentifierInput').value);
+        if (!parsed.valid) {
+          errEl.textContent = 'সঠিক ইমেইল বা মোবাইল নাম্বার লিখুন।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const found = state.accounts.find(a => a.email === parsed.value);
+        if (!found) {
+          errEl.textContent = 'এই ইমেইল বা মোবাইল নাম্বারে কোনো অ্যাকাউন্ট খুঁজে পাওয়া যায়নি।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        state.pendingOtp = { identifier: parsed.value, code: otp, expiresAt: Date.now() + 5 * 60 * 1000 };
+        document.getElementById('forgotStep1').classList.add('hidden');
+        document.getElementById('forgotStep2').classList.remove('hidden');
+        document.getElementById('otpDemoNotice').innerHTML = `আপনার (${escapeHtml(parsed.value)}) নম্বরে/ইমেইলে OTP পাঠানো হয়েছে।<br><span class="font-bold">ভেরিফিকেশন কোড (ডেমো): ${otp}</span>`;
+        showToast('৬-সংখ্যার OTP পাঠানো হয়েছে!', 'success');
+      }
+
+      document.getElementById('forgotPasswordBtn').addEventListener('click', () => {
+        state.authMode = 'forgot';
+        document.getElementById('forgotStep1').classList.remove('hidden');
+        document.getElementById('forgotStep2').classList.add('hidden');
+        document.getElementById('forgotErrorMsg').classList.add('hidden');
+        document.getElementById('forgotIdentifierInput').value = document.getElementById('authEmail').value.trim();
+        renderAuthModal();
+      });
+
+      document.getElementById('backToLoginBtn').addEventListener('click', () => {
+        state.authMode = 'login';
+        document.getElementById('forgotErrorMsg').classList.add('hidden');
+        renderAuthModal();
+      });
+
+      document.getElementById('sendOtpBtn').addEventListener('click', triggerOtpSend);
+      document.getElementById('resendOtpBtn').addEventListener('click', triggerOtpSend);
+
+      document.getElementById('resetPasswordBtn').addEventListener('click', () => {
+        const errEl = document.getElementById('forgotErrorMsg');
+        errEl.classList.add('hidden');
+        const enteredCode = document.getElementById('otpCodeInput').value.trim();
+        const newPass = document.getElementById('newPasswordInput').value;
+        if (!state.pendingOtp || Date.now() > state.pendingOtp.expiresAt) {
+          errEl.textContent = 'OTP মেয়াদোত্তীর্ণ হয়েছে, অনুগ্রহ করে আবার পাঠান।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (enteredCode !== state.pendingOtp.code) {
+          errEl.textContent = 'OTP কোডটি সঠিক নয়।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        if (!newPass || newPass.length < 4) {
+          errEl.textContent = 'নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        const acc = state.accounts.find(a => a.email === state.pendingOtp.identifier);
+        if (acc) {
+          acc.password = newPass;
+          storage.set('sp_accounts', state.accounts);
+        }
+        document.getElementById('authEmail').value = state.pendingOtp.identifier;
+        document.getElementById('otpCodeInput').value = '';
+        document.getElementById('newPasswordInput').value = '';
+        state.pendingOtp = null;
+        state.authMode = 'login';
+        renderAuthModal();
+        showToast('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে! এখন লগইন করুন।', 'success');
       });
 
       // Timer Mode & Phase Controls
@@ -2035,10 +2529,20 @@
 
     function startSupabasePolling() {
       if (state.supabasePollTimer) clearInterval(state.supabasePollTimer);
+      if (state.leaderboardPollTimer) clearInterval(state.leaderboardPollTimer);
       if (state.supabaseConfig && state.supabaseConfig.url && state.supabaseConfig.anonKey) {
         pollSupabaseLiveRoom();
+        pollLeaderboardFromSupabase();
         state.supabasePollTimer = setInterval(pollSupabaseLiveRoom, 5000);
       }
+      state.leaderboardPollTimer = setInterval(() => {
+        if (state.isRunning && (state.timerMode === 'stopwatch' || state.phase === 'focus')) {
+          syncLeaderboardToSupabase();
+        }
+        if (state.activeTab === 'leaderboard') {
+          pollLeaderboardFromSupabase();
+        }
+      }, 4000);
     }
 
     // Boot
