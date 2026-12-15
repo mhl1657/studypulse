@@ -322,7 +322,7 @@
           <div class="flex items-center gap-2 mb-1">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
             <span id="liveCountBadge" class="text-xs font-semibold bg-white/20 px-2.5 py-0.5 rounded-full">0 জন এখন লাইভে পড়ছেন</span>
-            <span id="liveSyncModeBadge" class="text-[11px] bg-black/20 px-2 py-0.5 rounded-full">ডেমো + লোকাল মোড</span>
+            <span id="liveSyncModeBadge" class="text-[11px] bg-black/20 px-2 py-0.5 rounded-full">লোকাল মোড</span>
           </div>
           <h2 class="text-xl sm:text-2xl font-bold">একসাথে লাইভ স্টাডি রুম</h2>
           <p class="text-indigo-100 text-sm mt-0.5">দেখুন কে কে এখন মনোযোগ দিয়ে পড়ছেন এবং নিজেও লাইভে যোগ দিন।</p>
@@ -565,8 +565,8 @@
     // Paste your free Supabase Project URL & Anon Key below (or configure in Settings tab)
     // =========================================================================
     const DEFAULT_SUPABASE_CONFIG = {
-      url: '',
-      anonKey: ''
+      url: 'https://ahohlvmehklzepetqrej.supabase.co',
+      anonKey: 'sb_publishable_aztk74IKz3tUsNyztO35bw_-FXp2yAP'
     };
 
     // Safe Storage Helpers
@@ -633,12 +633,7 @@
       { id: 'sprint', name: '১৫/৩ কুইক', focus: 15, shortBreak: 3, longBreak: 10, builtin: true }
     ];
 
-    const DEMO_COMPANIONS = [
-      { id: 'demo-1', name: 'তানভীর হাসান', status: 'focus', subject: 'পদার্থবিজ্ঞান', startedAt: Date.now() - 1000 * 60 * 38, cheers: 4, isDemo: true },
-      { id: 'demo-2', name: 'মালিহা ইসলাম', status: 'focus', subject: '', startedAt: Date.now() - 1000 * 60 * 64, cheers: 7, isDemo: true },
-      { id: 'demo-3', name: 'সাকিব আল মামুন', status: 'break', subject: 'রসায়ন ২য় পত্র', startedAt: Date.now() - 1000 * 60 * 19, cheers: 2, isDemo: true },
-      { id: 'demo-4', name: 'নুসরাত জাহান', status: 'focus', subject: 'ইংরেজি গ্রামার', startedAt: Date.now() - 1000 * 60 * 52, cheers: 5, isDemo: true }
-    ];
+    const DEMO_COMPANIONS = [];
 
     const state = {
       activeTab: 'timer',
@@ -667,7 +662,7 @@
       liveStatus: 'focus',
       liveSubject: '',
       liveStartedAt: null,
-      livePeers: [...DEMO_COMPANIONS],
+      livePeers: [],
       supabaseConfig: storage.get('sp_supabase', DEFAULT_SUPABASE_CONFIG),
       supabasePollTimer: null
     };
@@ -1324,10 +1319,10 @@
       const base = url.replace(/\/$/, '');
       const headers = {
         'apikey': anonKey,
-        'Authorization': `Bearer ${anonKey}`,
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
       };
+      if (anonKey.startsWith('eyJ')) headers['Authorization'] = `Bearer ${anonKey}`;
       try {
         if (isLeaving) {
           await fetch(`${base}/rest/v1/live_room?user_id=eq.${encodeURIComponent(peer.id)}`, { method: 'DELETE', headers });
@@ -1355,14 +1350,16 @@
       if (!url || !anonKey || !url.startsWith('https://')) return;
       const base = url.replace(/\/$/, '');
       try {
+        const pollHeaders = { 'apikey': anonKey };
+        if (anonKey.startsWith('eyJ')) pollHeaders['Authorization'] = `Bearer ${anonKey}`;
         const res = await fetch(`${base}/rest/v1/live_room?select=*`, {
-          headers: { 'apikey': anonKey, 'Authorization': `Bearer ${anonKey}` }
+          headers: pollHeaders
         });
         if (!res.ok) return;
         const rows = await res.json();
         const now = Date.now();
         const remotePeers = rows
-          .filter(r => now - new Date(r.updated_at).getTime() < 1000 * 60 * 15)
+          .filter(r => now - new Date(r.updated_at).getTime() < 1000 * 60 * 3)
           .map(r => ({
             id: r.user_id,
             name: r.display_name,
@@ -1382,7 +1379,7 @@
       const hasSb = Boolean(state.supabaseConfig && state.supabaseConfig.url && state.supabaseConfig.anonKey);
 
       document.getElementById('liveCountBadge').textContent = `${state.livePeers.length} জন এখন লাইভে পড়ছেন`;
-      document.getElementById('liveSyncModeBadge').textContent = hasSb ? 'Supabase লাইভ সিঙ্ক' : 'ডেমো + লোকাল মোড';
+      document.getElementById('liveSyncModeBadge').textContent = hasSb ? 'রিয়েল-টাইম লাইভ সিঙ্ক' : 'লোকাল মোড';
       document.getElementById('guestLiveNotice').classList.toggle('hidden', isLoggedIn);
       document.getElementById('liveUserControls').classList.toggle('hidden', !isLoggedIn);
 
@@ -2000,7 +1997,7 @@
         document.getElementById('sbUrlInput').value = '';
         document.getElementById('sbKeyInput').value = '';
         if (state.supabasePollTimer) clearInterval(state.supabasePollTimer);
-        state.livePeers = [...DEMO_COMPANIONS];
+        state.livePeers = [];
         updateSupabaseBadge();
         renderLiveRoom();
         showToast('লোকাল মোডে ফিরে যাওয়া হয়েছে।');
