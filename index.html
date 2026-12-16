@@ -778,8 +778,17 @@
       <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">নির্বাচিত তারিখ: <span id="manualLogDateLabel" class="font-semibold"></span></p>
       <form id="manualLogForm" class="space-y-3">
         <div>
-          <label for="manualMinutesInput" class="block text-xs font-medium mb-1">কত মিনিট পড়েছেন?</label>
-          <input id="manualMinutesInput" type="number" min="1" max="720" value="30" required class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          <label class="block text-xs font-medium mb-1">কত সময় পড়েছেন?</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="manualHoursInput" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">ঘণ্টা</label>
+              <input id="manualHoursInput" type="number" min="0" max="24" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+            <div>
+              <label for="manualMinutesInput" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">মিনিট</label>
+              <input id="manualMinutesInput" type="number" min="0" max="59" value="30" class="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+            </div>
+          </div>
         </div>
         <div>
           <label for="manualSubjectInput" class="block text-xs font-medium mb-1">বিষয় (ঐচ্ছিক)</label>
@@ -1470,6 +1479,15 @@
     // =========================================================================
     // CALENDAR VIEW
     // =========================================================================
+    function formatBnDuration(sec) {
+      const totalMin = Math.floor(Math.max(0, sec || 0) / 60);
+      const h = Math.floor(totalMin / 60);
+      const m = totalMin % 60;
+      if (h > 0 && m > 0) return `${h} ঘণ্টা ${m} মিনিট`;
+      if (h > 0) return `${h} ঘণ্টা`;
+      return `${m} মিনিট`;
+    }
+
     function renderCalendar() {
       const year = state.calendarDate.getFullYear();
       const month = state.calendarDate.getMonth();
@@ -1515,11 +1533,11 @@
 
         const durEl = document.createElement('span');
         if (sec > 0) {
-          durEl.className = 'text-[10px] sm:text-[11px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums leading-tight';
-          durEl.textContent = formatDuration(sec);
+          durEl.className = 'text-[9px] sm:text-[10px] font-bold text-indigo-600 dark:text-indigo-400 tabular-nums leading-[1.15] text-center';
+          durEl.textContent = formatBnDuration(sec);
         } else {
-          durEl.className = 'text-[10px] text-slate-400/70 tabular-nums leading-tight';
-          durEl.textContent = '0m';
+          durEl.className = 'text-[9px] sm:text-[10px] text-slate-400/70 tabular-nums leading-[1.15] text-center';
+          durEl.textContent = '0 মিনিট';
         }
         cell.appendChild(durEl);
 
@@ -1541,7 +1559,7 @@
       const goalPct = Math.min(100, Math.round((totalSec / goalSec) * 100));
 
       document.getElementById('selectedDateHeading').textContent = key === toDateKey(new Date()) ? `আজ (${key})` : key;
-      document.getElementById('selectedDateTotal').textContent = formatDuration(totalSec);
+      document.getElementById('selectedDateTotal').textContent = formatBnDuration(totalSec);
       document.getElementById('selectedReportCount').textContent = `${sessions.length} টি`;
       document.getElementById('selectedReportGoalPct').textContent = `${goalPct}%`;
 
@@ -1557,7 +1575,7 @@
       if (subjEntries.length > 0) {
         subjWrap.classList.remove('hidden');
         subjList.innerHTML = subjEntries.map(([name, sec]) =>
-          `<span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200">${escapeHtml(name)}: <strong class="text-indigo-600 dark:text-indigo-400">${formatDuration(sec)}</strong></span>`
+          `<span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200">${escapeHtml(name)}: <strong class="text-indigo-600 dark:text-indigo-400">${formatBnDuration(sec)}</strong></span>`
         ).join('');
       } else {
         subjWrap.classList.add('hidden');
@@ -1580,7 +1598,7 @@
         const info = document.createElement('div');
         info.className = 'min-w-0';
         info.innerHTML = `
-          <div class="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">${formatDuration(s.durationSec)} <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">• ${s.mode}</span></div>
+          <div class="text-sm font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">${formatBnDuration(s.durationSec)} <span class="text-[11px] font-normal text-slate-500 dark:text-slate-400">• ${s.mode}</span></div>
           <div class="text-xs text-slate-600 dark:text-slate-300 truncate">${escapeHtml(subjectLabel)}</div>
           <div class="text-[11px] text-slate-400">${timeStr}</div>
         `;
@@ -2574,12 +2592,22 @@
       });
       document.getElementById('manualLogForm').addEventListener('submit', (e) => {
         e.preventDefault();
-        const mins = parseInt(document.getElementById('manualMinutesInput').value, 10) || 0;
+        let hrs = parseInt(document.getElementById('manualHoursInput').value, 10) || 0;
+        let mins = parseInt(document.getElementById('manualMinutesInput').value, 10) || 0;
+        if (hrs < 0) hrs = 0;
+        if (mins < 0) mins = 0;
+        const totalMins = hrs * 60 + mins;
+        if (totalMins < 1) {
+          showToast('অনুগ্রহ করে অন্তত ১ মিনিট সময় লিখুন।', 'error');
+          return;
+        }
         const subj = document.getElementById('manualSubjectInput').value.trim();
-        if (recordStudySession(mins * 60, 'ম্যানুয়াল', state.selectedDateKey, subj)) {
+        if (recordStudySession(totalMins * 60, 'ম্যানুয়াল', state.selectedDateKey, subj)) {
           document.getElementById('manualLogModal').classList.add('hidden');
           document.getElementById('manualLogModal').classList.remove('flex');
           document.getElementById('manualLogForm').reset();
+          document.getElementById('manualHoursInput').value = 0;
+          document.getElementById('manualMinutesInput').value = 30;
           showToast('ম্যানুয়াল সেশন যোগ হয়েছে!', 'success');
         }
       });
