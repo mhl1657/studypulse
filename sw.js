@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monojog-v1';
+const CACHE_NAME = 'monojog-v2';
 const APP_SHELL = [
   './',
   './index.html',
@@ -28,8 +28,10 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || url.includes('supabase.co')) {
     return;
   }
+  const isHtmlNav = event.request.mode === 'navigate' || url.endsWith('.html') || url.endsWith('/');
+  const networkReq = isHtmlNav ? new Request(event.request, { cache: 'no-store' }) : event.request;
   event.respondWith(
-    fetch(event.request)
+    fetch(networkReq)
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const clone = res.clone();
