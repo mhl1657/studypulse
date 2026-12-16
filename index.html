@@ -1062,6 +1062,53 @@
       supabasePollTimer: null
     };
 
+    function getUserScopeKey() {
+      return (state.currentUser && !state.currentUser.isGuest && state.currentUser.id)
+        ? state.currentUser.id
+        : 'guest';
+    }
+    function scopedKey(base) {
+      return `${base}_${getUserScopeKey()}`;
+    }
+    function loadUserScopedState() {
+      const scope = getUserScopeKey();
+      if (scope !== 'guest') {
+        ['sp_sessions', 'sp_tasks', 'sp_presets', 'sp_active_preset', 'sp_daily_goal'].forEach(k => {
+          try {
+            if (localStorage.getItem(`${k}_${scope}`) === null && localStorage.getItem(k) !== null) {
+              localStorage.setItem(`${k}_${scope}`, localStorage.getItem(k));
+              localStorage.removeItem(k);
+            }
+          } catch (e) {}
+        });
+      }
+      state.sessions = storage.get(scopedKey('sp_sessions'), []);
+      state.tasks = storage.get(scopedKey('sp_tasks'), []);
+      state.presets = storage.get(scopedKey('sp_presets'), DEFAULT_PRESETS);
+      state.activePresetId = storage.get(scopedKey('sp_active_preset'), 'classic');
+      state.dailyGoalHours = storage.get(scopedKey('sp_daily_goal'), 4);
+    }
+    function clearGuestScopedState() {
+      ['sp_sessions_guest', 'sp_tasks_guest', 'sp_presets_guest', 'sp_active_preset_guest', 'sp_daily_goal_guest'].forEach(k => {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
+    }
+    function refreshAllUserViews() {
+      if (typeof renderPresets === 'function') renderPresets();
+      if (typeof renderTodayStats === 'function') renderTodayStats();
+      if (typeof renderTasks === 'function') renderTasks();
+      if (typeof renderCalendar === 'function') renderCalendar();
+      if (typeof renderLeaderboard === 'function') renderLeaderboard();
+      const goalH = document.getElementById('dailyGoalHoursInput');
+      const goalM = document.getElementById('dailyGoalMinutesInput');
+      if (goalH && goalM) {
+        const totalMin = Math.max(1, Math.round((state.dailyGoalHours || 4) * 60));
+        goalH.value = Math.floor(totalMin / 60);
+        goalM.value = totalMin % 60;
+      }
+    }
+    loadUserScopedState();
+
     // =========================================================================
     // TOAST HELPER
     // =========================================================================
@@ -1368,7 +1415,7 @@
         mode: modeLabel
       };
       state.sessions.unshift(session);
-      storage.set('sp_sessions', state.sessions);
+      storage.set(scopedKey('sp_sessions'), state.sessions);
       renderTodayStats();
       if (state.activeTab === 'calendar') renderCalendar();
       if (state.activeTab === 'leaderboard') renderLeaderboard();
@@ -1399,7 +1446,7 @@
         btn.textContent = p.name;
         btn.addEventListener('click', () => {
           state.activePresetId = p.id;
-          storage.set('sp_active_preset', p.id);
+          storage.set(scopedKey('sp_active_preset'), p.id);
           loadPhase('focus');
           renderPresets();
         });
@@ -1413,8 +1460,8 @@
           del.addEventListener('click', () => {
             state.presets = state.presets.filter(item => item.id !== p.id);
             if (state.activePresetId === p.id) state.activePresetId = 'classic';
-            storage.set('sp_presets', state.presets);
-            storage.set('sp_active_preset', state.activePresetId);
+            storage.set(scopedKey('sp_presets'), state.presets);
+            storage.set(scopedKey('sp_active_preset'), state.activePresetId);
             loadPhase('focus');
             renderPresets();
           });
@@ -1636,7 +1683,7 @@
         cb.className = 'rounded text-indigo-600 focus:ring-indigo-500';
         cb.addEventListener('change', () => {
           task.done = cb.checked;
-          storage.set('sp_tasks', state.tasks);
+          storage.set(scopedKey('sp_tasks'), state.tasks);
           renderTasks();
         });
         const span = document.createElement('span');
@@ -1650,7 +1697,7 @@
         del.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
         del.addEventListener('click', () => {
           state.tasks = state.tasks.filter(t => t.id !== task.id);
-          storage.set('sp_tasks', state.tasks);
+          storage.set(scopedKey('sp_tasks'), state.tasks);
           renderTasks();
         });
 
@@ -1794,7 +1841,7 @@
         delBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
         delBtn.addEventListener('click', () => {
           state.sessions = state.sessions.filter(item => item.id !== s.id);
-          storage.set('sp_sessions', state.sessions);
+          storage.set(scopedKey('sp_sessions'), state.sessions);
           renderTodayStats();
           renderCalendar();
           showToast('সেশন মুছে ফেলা হয়েছে।');
@@ -2478,6 +2525,8 @@
       document.getElementById('continueGuestBtn').addEventListener('click', () => {
         state.currentUser = { id: 'guest', name: 'গেস্ট', email: '', isGuest: true };
         storage.set('sp_current_user', state.currentUser);
+        loadUserScopedState();
+        refreshAllUserViews();
         closeAuthModal();
         renderUserHeader();
         showToast('গেস্ট মোডে প্রবেশ করেছেন। সব ট্র্যাকিং ফিচার ব্যবহার করতে পারবেন।');
@@ -2511,9 +2560,12 @@
         }
         state.currentUser = { id: 'guest', name: 'গেস্ট', email: '', isGuest: true };
         storage.set('sp_current_user', state.currentUser);
+        clearGuestScopedState();
+        loadUserScopedState();
+        refreshAllUserViews();
         closeAuthModal();
         renderUserHeader();
-        showToast('লগআউট সম্পন্ন হয়েছে।');
+        showToast('লগআউট সম্পন্ন হয়েছে। গেস্ট মোডে সব হিসাব ০-তে রিসেট হয়েছে।');
       });
       function parseIdentifier(raw) {
         const val = String(raw || '').trim();
@@ -2586,6 +2638,8 @@
           storage.set('sp_accounts', state.accounts);
           state.currentUser = { id: newAcc.id, name: newAcc.name, email: newAcc.email, isGuest: false };
           storage.set('sp_current_user', state.currentUser);
+          loadUserScopedState();
+          refreshAllUserViews();
           syncAccountToSupabase(state.currentUser, true);
           closeAuthModal();
           renderUserHeader();
@@ -2599,6 +2653,8 @@
           }
           state.currentUser = { id: found.id, name: found.name, email: found.email, isGuest: false };
           storage.set('sp_current_user', state.currentUser);
+          loadUserScopedState();
+          refreshAllUserViews();
           syncAccountToSupabase(state.currentUser, false);
           closeAuthModal();
           renderUserHeader();
@@ -2743,8 +2799,8 @@
         state.presets.push({ id, name, focus, shortBreak, longBreak, builtin: false });
         state.activePresetId = id;
         state.timerMode = 'pomodoro';
-        storage.set('sp_presets', state.presets);
-        storage.set('sp_active_preset', id);
+        storage.set(scopedKey('sp_presets'), state.presets);
+        storage.set(scopedKey('sp_active_preset'), id);
         document.getElementById('customPresetModal').classList.add('hidden');
         document.getElementById('customPresetModal').classList.remove('flex');
         document.getElementById('customPresetForm').reset();
@@ -2768,7 +2824,7 @@
         const text = input.value.trim();
         if (!text) return;
         state.tasks.unshift({ id: 't_' + Date.now(), text, done: false });
-        storage.set('sp_tasks', state.tasks);
+        storage.set(scopedKey('sp_tasks'), state.tasks);
         input.value = '';
         renderTasks();
       });
@@ -2862,7 +2918,7 @@
           return;
         }
         state.dailyGoalHours = totalMin / 60;
-        storage.set('sp_daily_goal', state.dailyGoalHours);
+        storage.set(scopedKey('sp_daily_goal'), state.dailyGoalHours);
         syncGoalInputs();
         renderTodayStats();
         showToast(`দৈনিক লক্ষ্য ${formatGoalText(state.dailyGoalHours)} সেট করা হয়েছে।`, 'success');
