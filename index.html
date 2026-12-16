@@ -111,6 +111,44 @@
     .live-dot {
       animation: pulseDot 1.6s infinite ease-in-out;
     }
+    #focusFullscreenOverlay .flip-unit {
+      box-shadow: var(--fs-card-shadow, 0 16px 36px -10px rgba(0,0,0,0.35));
+    }
+    #focusFullscreenOverlay .flip-top {
+      background: var(--fs-card-top, linear-gradient(180deg, #5B52F2 0%, #4F46E5 100%));
+    }
+    #focusFullscreenOverlay .flip-bottom {
+      background: var(--fs-card-bot, linear-gradient(180deg, #4338CA 0%, #3730A3 100%));
+    }
+    #focusFullscreenOverlay .flip-digit {
+      color: var(--fs-digit-color, #FFFFFF);
+    }
+    #focusFullscreenOverlay .flip-unit::after {
+      background: var(--fs-divider, rgba(15, 23, 42, 0.35));
+    }
+    #focusFullscreenOverlay .fs-unit-label {
+      color: var(--fs-digit-color, #FFFFFF);
+      opacity: 0.72;
+    }
+    body.has-site-theme .flip-unit {
+      box-shadow: var(--site-card-shadow, 0 12px 28px -8px rgba(15, 23, 42, 0.28));
+    }
+    body.has-site-theme .flip-top {
+      background: var(--site-card-top, linear-gradient(180deg, #5B52F2 0%, #4F46E5 100%));
+    }
+    body.has-site-theme .flip-bottom {
+      background: var(--site-card-bot, linear-gradient(180deg, #4338CA 0%, #3730A3 100%));
+    }
+    body.has-site-theme .flip-digit {
+      color: var(--site-digit-color, #FFFFFF);
+    }
+    body.has-site-theme .flip-unit::after {
+      background: var(--site-divider, rgba(15, 23, 42, 0.32));
+    }
+    .site-unit-label {
+      color: var(--site-digit-color, #FFFFFF);
+      opacity: 0.75;
+    }
     /* Custom subtle scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -118,6 +156,8 @@
   </style>
 </head>
 <body class="bg-[#F7F8FA] text-slate-900 dark:bg-[#0B0F19] dark:text-slate-100 min-h-screen antialiased selection:bg-indigo-500/20 transition-colors duration-200">
+  <!-- Site-Wide Scenic Theme Background (Logged-In Users) -->
+  <div id="siteScenicBg" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
   <!-- Top Navigation Bar -->
   <header class="sticky top-0 z-30 bg-white/75 dark:bg-[#0B0F19]/80 backdrop-blur-xl border-b border-slate-200/60 dark:border-slate-800/70">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
@@ -164,6 +204,10 @@
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">অ্যাপ ইনস্টল</span>
         </button>
+        <button id="siteThemeHeaderBtn" title="ওয়েবসাইট থিম" class="hidden items-center gap-1.5 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-xs font-semibold">
+          <i data-lucide="palette" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+          <span class="hidden sm:inline">থিম</span>
+        </button>
         <button id="themeToggleBtn" title="ডার্ক/লাইট মোড" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
           <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
@@ -196,12 +240,12 @@
   </header>
 
   <!-- Main Container -->
-  <main class="max-w-6xl mx-auto px-3 sm:px-6 py-4 pb-8">
+  <main class="relative z-10 max-w-6xl mx-auto px-3 sm:px-6 py-4 pb-8">
     <!-- ================= TAB 1: TIMER ================= -->
     <section id="tab-timer" class="tab-panel space-y-4">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <!-- Left: Pomodoro & Stopwatch Card -->
-        <div class="lg:col-span-7 bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_4px_24px_-6px_rgba(15,23,42,0.06)] p-4 sm:p-6 flex flex-col items-center">
+        <div class="lg:col-span-7 relative bg-white/90 dark:bg-slate-900/80 backdrop-blur-sm rounded-3xl border border-slate-200/70 dark:border-slate-800/80 shadow-[0_4px_24px_-6px_rgba(15,23,42,0.06)] p-4 sm:p-6 pb-12 sm:pb-6 flex flex-col items-center">
           <!-- Mode Switcher: Pomodoro vs Stopwatch -->
           <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3">
             <div class="inline-flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl">
@@ -232,7 +276,7 @@
                 <div id="flipHoursUnit" class="flip-unit w-20 h-24 sm:w-24 sm:h-28">
                   <div class="flip-half flip-top"><div class="flip-digit text-5xl sm:text-6xl font-extrabold tracking-tight" data-val="top">00</div></div>
                   <div class="flip-half flip-bottom"><div class="flip-digit text-5xl sm:text-6xl font-extrabold tracking-tight" data-val="bot">00</div></div>
-                  <span class="absolute bottom-1.5 left-2.5 z-30 text-[9px] font-semibold tracking-wider text-white/75">ঘণ্টা</span>
+                  <span class="site-unit-label absolute bottom-1.5 left-2.5 z-30 text-[9px] font-semibold tracking-wider">ঘণ্টা</span>
                 </div>
                 <span class="text-2xl sm:text-3xl font-bold text-indigo-400 dark:text-indigo-500">:</span>
               </div>
@@ -240,14 +284,14 @@
               <div id="flipMinutesUnit" class="flip-unit w-28 h-28 sm:w-32 sm:h-32">
                 <div class="flip-half flip-top"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="top">25</div></div>
                 <div class="flip-half flip-bottom"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="bot">25</div></div>
-                <span class="absolute bottom-1.5 left-3 z-30 text-[10px] font-semibold tracking-wider text-white/75">মিনিট</span>
+                <span class="site-unit-label absolute bottom-1.5 left-3 z-30 text-[10px] font-semibold tracking-wider">মিনিট</span>
               </div>
               <span class="text-3xl sm:text-4xl font-bold text-indigo-400 dark:text-indigo-500">:</span>
               <!-- Seconds Card -->
               <div id="flipSecondsUnit" class="flip-unit w-28 h-28 sm:w-32 sm:h-32">
                 <div class="flip-half flip-top"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="top">00</div></div>
                 <div class="flip-half flip-bottom"><div class="flip-digit text-6xl sm:text-7xl font-extrabold tracking-tight" data-val="bot">00</div></div>
-                <span class="absolute bottom-1.5 right-3 z-30 text-[10px] font-semibold tracking-wider text-white/75">সেকেন্ড</span>
+                <span class="site-unit-label absolute bottom-1.5 right-3 z-30 text-[10px] font-semibold tracking-wider">সেকেন্ড</span>
               </div>
             </div>
 
@@ -285,6 +329,11 @@
               <i data-lucide="check-circle-2" class="w-4 h-4"></i> সেশন সেভ করুন
             </button>
           </div>
+          <!-- Fullscreen Focus Mode Trigger -->
+          <button id="enterFocusFullscreenBtn" title="ফুল স্ক্রিন ফোকাস মোড" class="absolute bottom-3.5 right-3.5 p-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-white/90 dark:bg-slate-800/90 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 hover:border-indigo-300 shadow-sm transition flex items-center gap-1.5 text-xs font-semibold">
+            <i data-lucide="maximize-2" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">ফুল স্ক্রিন</span>
+          </button>
         </div>
 
         <!-- Right: Daily Stats, Ambient Sound & Quick Tasks -->
@@ -658,6 +707,15 @@
             <button id="saveProfileNameBtn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">সেভ</button>
           </div>
         </div>
+        <div class="pt-2 border-t border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-medium text-slate-600 dark:text-slate-300">ওয়েবসাইট থিম</div>
+            <div id="profileCurrentThemeLabel" class="text-xs font-bold text-indigo-700 dark:text-indigo-300">ডিফল্ট (মনোযোগ)</div>
+          </div>
+          <button id="openProfileSiteThemeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition flex items-center gap-1.5">
+            <i data-lucide="palette" class="w-3.5 h-3.5"></i> থিম পরিবর্তন
+          </button>
+        </div>
         <button id="logoutBtn" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">লগআউট করুন</button>
       </div>
 
@@ -798,6 +856,95 @@
           সেশন যোগ করুন
         </button>
       </form>
+    </div>
+  </div>
+
+  <!-- ================= FULLSCREEN FOCUS MODE OVERLAY ================= -->
+  <div id="focusFullscreenOverlay" class="fixed inset-0 z-50 hidden flex-col justify-between p-5 sm:p-8 transition-all duration-300 select-none overflow-hidden">
+    <!-- Scenic SVG Background Layer -->
+    <div id="fsScenicBg" class="absolute inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+    <!-- Top Bar: Phase + Subject + Theme Picker Button + Exit -->
+    <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span id="fsPhaseLabel" class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold bg-black/15 backdrop-blur-md border border-white/15">ফোকাস সেশন</span>
+        <span id="fsSubjectBadge" class="hidden px-3 py-1.5 rounded-full text-xs font-medium bg-black/15 backdrop-blur-md border border-white/15"></span>
+      </div>
+      <div class="flex items-center gap-2.5">
+        <button id="openFsThemePickerBtn" type="button" class="px-3.5 py-2 rounded-xl bg-black/15 hover:bg-black/25 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="palette" class="w-4 h-4"></i>
+          <span>থিম</span>
+        </button>
+        <button id="exitFocusFullscreenBtn" title="ফুল স্ক্রিন বন্ধ করুন" class="px-3.5 py-2 rounded-xl bg-black/15 hover:bg-black/25 backdrop-blur-md border border-white/20 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+          <i data-lucide="minimize-2" class="w-4 h-4"></i>
+          <span>বের হন</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center: Giant Flip Clock & Progress Bar -->
+    <div class="relative z-10 flex flex-col items-center justify-center my-auto py-4">
+      <div class="flex items-center justify-center gap-3 sm:gap-5">
+        <div id="fsFlipHoursWrap" class="hidden items-center gap-3 sm:gap-5">
+          <div id="fsFlipHoursUnit" class="flip-unit w-28 h-28 sm:w-40 sm:h-40 md:w-48 md:h-48">
+            <div class="flip-half flip-top"><div class="flip-digit text-6xl sm:text-8xl font-extrabold tracking-tight" data-val="top">00</div></div>
+            <div class="flip-half flip-bottom"><div class="flip-digit text-6xl sm:text-8xl font-extrabold tracking-tight" data-val="bot">00</div></div>
+            <span class="fs-unit-label absolute bottom-2 right-3.5 z-30 text-[11px] sm:text-xs font-semibold tracking-wider">ঘণ্টা</span>
+          </div>
+          <span class="text-4xl sm:text-6xl font-bold opacity-70">:</span>
+        </div>
+        <div id="fsFlipMinutesUnit" class="flip-unit w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56">
+          <div class="flip-half flip-top"><div class="flip-digit text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tight" data-val="top">25</div></div>
+          <div class="flip-half flip-bottom"><div class="flip-digit text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tight" data-val="bot">25</div></div>
+          <span class="fs-unit-label absolute bottom-2 right-3.5 z-30 text-[11px] sm:text-xs font-semibold tracking-wider">মিনিট</span>
+        </div>
+        <span class="text-4xl sm:text-6xl font-bold opacity-70">:</span>
+        <div id="fsFlipSecondsUnit" class="flip-unit w-36 h-36 sm:w-48 sm:h-48 md:w-56 md:h-56">
+          <div class="flip-half flip-top"><div class="flip-digit text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tight" data-val="top">00</div></div>
+          <div class="flip-half flip-bottom"><div class="flip-digit text-7xl sm:text-8xl md:text-9xl font-extrabold tracking-tight" data-val="bot">00</div></div>
+          <span class="fs-unit-label absolute bottom-2 right-3.5 z-30 text-[11px] sm:text-xs font-semibold tracking-wider">সেকেন্ড</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Percentage -->
+      <div class="w-full max-w-md sm:max-w-lg mt-7">
+        <div class="w-full h-4 sm:h-5 bg-black/15 rounded-full overflow-hidden p-0.5 shadow-inner border border-white/15">
+          <div id="fsTimerProgressBar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background: linear-gradient(90deg, #4338ca 0%, #3b82f6 55%, #bfdbfe 85%, #ffffff 100%); box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);"></div>
+        </div>
+        <div class="flex items-center justify-between text-xs sm:text-sm mt-2 font-medium opacity-90">
+          <span id="fsTimerSubStatus">শুরু করতে প্রস্তুত</span>
+          <span id="fsTimerProgressPct" class="font-bold tabular-nums text-base sm:text-lg">0%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: Essential Controls -->
+    <div class="relative z-10 flex flex-wrap items-center justify-center gap-3">
+      <button id="fsStartPauseBtn" class="px-7 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-lg transition flex items-center gap-2">
+        <i data-lucide="play" class="w-5 h-5"></i> <span>শুরু করুন</span>
+      </button>
+      <button id="fsResetBtn" class="px-5 py-3 rounded-2xl bg-black/15 hover:bg-black/25 backdrop-blur-md border border-white/20 font-medium text-sm sm:text-base transition flex items-center gap-1.5">
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i> রিসেট
+      </button>
+      <button id="fsSaveBtn" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm sm:text-base shadow-lg transition flex items-center gap-1.5">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i> সেশন সেভ
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Visual Theme Picker Modal (Site-Wide for Logged-In Users & Fullscreen Focus Mode) -->
+  <div id="fsThemePickerModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 rounded-3xl border border-slate-200/80 dark:border-slate-800 max-w-2xl w-full p-5 sm:p-6 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="themePickerModalTitle" class="font-bold text-base sm:text-lg flex items-center gap-2">
+          <i data-lucide="palette" class="w-5 h-5 text-indigo-500"></i> <span id="themePickerModalTitleText">থিম নির্বাচন করুন</span>
+        </h3>
+        <button id="closeFsThemePickerBtn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="fsThemeGrid" class="grid grid-cols-2 gap-3 overflow-y-auto pr-1"></div>
     </div>
   </div>
 
@@ -1107,6 +1254,13 @@
         badge.textContent = 'G';
         label.textContent = 'গেস্ট মোড';
       }
+      const isLoggedIn = Boolean(state.currentUser && !state.currentUser.isGuest);
+      const siteThemeBtn = document.getElementById('siteThemeHeaderBtn');
+      if (siteThemeBtn) {
+        siteThemeBtn.classList.toggle('hidden', !isLoggedIn);
+        siteThemeBtn.classList.toggle('flex', isLoggedIn);
+      }
+      if (typeof syncSiteThemeForUser === 'function') syncSiteThemeForUser();
       renderLiveRoom();
     }
 
@@ -1356,14 +1510,45 @@
       document.getElementById('timerProgressBar').style.width = `${pct}%`;
       document.getElementById('timerProgressPct').textContent = `${pct}%`;
 
+      // Sync Fullscreen Focus Overlay if present
+      const fsHoursWrap = document.getElementById('fsFlipHoursWrap');
+      if (fsHoursWrap) {
+        fsHoursWrap.classList.toggle('hidden', hrs <= 0);
+        fsHoursWrap.classList.toggle('flex', hrs > 0);
+        updateFlipUnit('fsFlipHoursUnit', String(hrs).padStart(2, '0'), 'text-6xl sm:text-8xl');
+        updateFlipUnit('fsFlipMinutesUnit', String(mins).padStart(2, '0'), 'text-7xl sm:text-8xl md:text-9xl');
+        updateFlipUnit('fsFlipSecondsUnit', String(secs).padStart(2, '0'), 'text-7xl sm:text-8xl md:text-9xl');
+        document.getElementById('fsPhaseLabel').textContent = isPomo ? phaseNames[state.phase] : 'ফ্রি স্টাডি স্টপওয়াচ';
+        document.getElementById('fsTimerSubStatus').textContent = document.getElementById('timerSubStatus').textContent;
+        document.getElementById('fsTimerProgressBar').style.width = `${pct}%`;
+        document.getElementById('fsTimerProgressPct').textContent = `${pct}%`;
+        const subjVal = (document.getElementById('subjectInput').value || '').trim();
+        const fsSubjBadge = document.getElementById('fsSubjectBadge');
+        if (subjVal) {
+          fsSubjBadge.textContent = subjVal;
+          fsSubjBadge.classList.remove('hidden');
+        } else {
+          fsSubjBadge.classList.add('hidden');
+        }
+      }
+
       // Start/Pause button
       const btn = document.getElementById('startPauseBtn');
+      const fsBtn = document.getElementById('fsStartPauseBtn');
       if (state.isRunning) {
         btn.innerHTML = '<i data-lucide="pause" class="w-5 h-5"></i> <span>বিরতি</span>';
         btn.className = 'px-7 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2';
+        if (fsBtn) {
+          fsBtn.innerHTML = '<i data-lucide="pause" class="w-5 h-5"></i> <span>বিরতি</span>';
+          fsBtn.className = 'px-7 py-3 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm sm:text-base shadow-lg transition flex items-center gap-2';
+        }
       } else {
         btn.innerHTML = '<i data-lucide="play" class="w-5 h-5"></i> <span>শুরু করুন</span>';
         btn.className = 'px-7 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-sm transition flex items-center gap-2';
+        if (fsBtn) {
+          fsBtn.innerHTML = '<i data-lucide="play" class="w-5 h-5"></i> <span>শুরু করুন</span>';
+          fsBtn.className = 'px-7 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm sm:text-base shadow-lg transition flex items-center gap-2';
+        }
       }
       lucide.createIcons();
     }
@@ -2832,6 +3017,350 @@
         openAuthModal('signup');
       }
     });
+    // Fullscreen Focus Mode & 14 Minimalist/Scenic Themes (matching user selection)
+    const FS_THEMES = {
+      black_gray: {
+        name: 'অ্যামোলেড ডার্ক',
+        bg: '#000000',
+        text: '#E4E4E7',
+        cardTop: '#18181B',
+        cardBot: '#121215',
+        digit: '#A1A1AA',
+        divider: 'rgba(0,0,0,0.65)',
+        svg: ''
+      },
+      pure_white: {
+        name: 'পিওর হোয়াইট',
+        bg: '#EDEDEF',
+        text: '#18181B',
+        cardTop: '#FFFFFF',
+        cardBot: '#F7F7F8',
+        digit: '#18181B',
+        divider: 'rgba(0,0,0,0.12)',
+        svg: ''
+      },
+      warm_stone: {
+        name: 'ওয়ার্ম স্টোন',
+        bg: '#E2DFD7',
+        text: '#1C1917',
+        cardTop: '#F9F8F5',
+        cardBot: '#F2EFE9',
+        digit: '#1C1917',
+        divider: 'rgba(0,0,0,0.12)',
+        svg: ''
+      },
+      soft_amber: {
+        name: 'সফট অ্যাম্বার',
+        bg: '#F3D6A4',
+        text: '#1C1917',
+        cardTop: '#FAF3E8',
+        cardBot: '#F3E9D8',
+        digit: '#1C1917',
+        divider: 'rgba(0,0,0,0.12)',
+        svg: ''
+      },
+      blue_white: {
+        name: 'ক্লাসিক ব্লু',
+        bg: '#EBECEF',
+        text: '#0F172A',
+        cardTop: '#FFFFFF',
+        cardBot: '#F6F8FB',
+        digit: '#00529B',
+        divider: 'rgba(0,0,0,0.10)',
+        svg: ''
+      },
+      moon_forest: {
+        name: 'মুনলাইট ফরেস্ট',
+        bg: 'linear-gradient(180deg, #1E5060 0%, #123743 100%)',
+        text: '#ECFEFF',
+        cardTop: '#0B252E',
+        cardBot: '#081D25',
+        digit: '#A5F3FC',
+        divider: 'rgba(0,0,0,0.55)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><circle cx="150" cy="140" r="85" fill="#CCFBF1" opacity="0.22"/><circle cx="150" cy="140" r="65" fill="#E0F2FE" opacity="0.85"/><path d="M0 520 Q300 470 600 510 T1200 490 L1200 700 L0 700 Z" fill="#0A2730"/><path d="M40 700 L70 500 L100 700 M120 700 L165 440 L210 700 M230 700 L260 510 L290 700 M920 700 L965 460 L1010 700 M1030 700 L1075 430 L1120 700 M1130 700 L1170 490 L1210 700" fill="#061A21"/></svg>`
+      },
+      starry_city: {
+        name: 'স্টারি সিটি নাইট',
+        bg: 'linear-gradient(180deg, #1A2040 0%, #242B56 100%)',
+        text: '#FEF3C7',
+        cardTop: '#2D3266',
+        cardBot: '#242854',
+        digit: '#FEF3C7',
+        divider: 'rgba(10,12,30,0.5)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><circle cx="1010" cy="145" r="70" fill="#FEF3C7" opacity="0.9"/><circle cx="980" cy="130" r="62" fill="#1D2448"/><path d="M0 700 L0 540 L70 540 L70 460 L140 460 L140 520 L210 520 L210 430 L290 430 L290 550 L380 550 L380 480 L460 480 L460 540 L760 540 L760 470 L840 470 L840 530 L920 530 L920 440 L1010 440 L1010 510 L1100 510 L1100 470 L1200 470 L1200 700 Z" fill="#111633" opacity="0.8"/></svg>`
+      },
+      beach_camp: {
+        name: 'বিচ ক্যাম্প',
+        bg: 'linear-gradient(180deg, #F6B2A6 0%, #F7C7BA 42%, #68ABA7 42%, #68ABA7 68%, #E7D2BD 68%, #E7D2BD 100%)',
+        text: '#0F172A',
+        cardTop: '#0E4B57',
+        cardBot: '#093B45',
+        digit: '#CCFBF1',
+        divider: 'rgba(0,0,0,0.45)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><circle cx="980" cy="170" r="60" fill="#FFFBEB" opacity="0.75"/><polygon points="840,560 930,455 1020,560" fill="#D97757"/><polygon points="910,560 930,485 950,560" fill="#7C2D12"/></svg>`
+      },
+      winter_snow: {
+        name: 'উইন্টার স্নো',
+        bg: 'linear-gradient(180deg, #0D1B2A 0%, #1B2D3E 100%)',
+        text: '#F8FAFC',
+        cardTop: '#243B4A',
+        cardBot: '#1B2E3B',
+        digit: '#F8FAFC',
+        divider: 'rgba(0,0,0,0.45)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><circle cx="1010" cy="130" r="55" fill="#F8FAFC" opacity="0.9"/><path d="M0 540 Q300 490 600 530 T1200 510 L1200 700 L0 700 Z" fill="#E2E8F0"/><path d="M80 620 L110 490 L140 620 M160 630 L185 520 L210 630 M1000 620 L1035 480 L1070 620 M1090 630 L1120 510 L1150 630" fill="#1E293B"/></svg>`
+      },
+      spring_green: {
+        name: 'স্প্রিং গ্রিন',
+        bg: 'linear-gradient(180deg, #E2F5B4 0%, #CBE88A 100%)',
+        text: '#14532D',
+        cardTop: '#B5E456',
+        cardBot: '#A3D942',
+        digit: '#14532D',
+        divider: 'rgba(20,83,45,0.2)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><path d="M0 520 Q320 440 650 510 T1200 470 L1200 700 L0 700 Z" fill="#65A30D" opacity="0.45"/><path d="M0 570 Q400 520 800 570 T1200 540 L1200 700 L0 700 Z" fill="#166534" opacity="0.7"/></svg>`
+      },
+      blue_mountain: {
+        name: 'ব্লু মাউন্টেন ডন',
+        bg: 'linear-gradient(180deg, #F6F4E2 0%, #EAE7CC 100%)',
+        text: '#1E3A5F',
+        cardTop: '#FFFFFF',
+        cardBot: '#F4F7FA',
+        digit: '#1E3A5F',
+        divider: 'rgba(30,58,95,0.12)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><circle cx="140" cy="140" r="65" fill="#FACC15" opacity="0.85"/><path d="M0 520 L220 400 L440 490 L690 380 L940 470 L1200 390 L1200 700 L0 700 Z" fill="#93C5FD" opacity="0.55"/><path d="M0 580 L300 470 L580 560 L860 460 L1200 540 L1200 700 L0 700 Z" fill="#2B5B84" opacity="0.75"/></svg>`
+      },
+      golden_sunset: {
+        name: 'গোল্ডেন সানসেট',
+        bg: 'linear-gradient(180deg, #FDE68A 0%, #F59E0B 100%)',
+        text: '#451A03',
+        cardTop: '#9A5B32',
+        cardBot: '#824A27',
+        digit: '#FDE68A',
+        divider: 'rgba(69,26,3,0.35)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><path d="M0 700 L0 520 L65 520 L65 440 L145 440 L145 500 L225 500 L225 410 L305 410 L305 530 L420 530 L420 460 L510 460 L510 540 L740 540 L740 450 L830 450 L830 510 L920 510 L920 420 L1020 420 L1020 500 L1110 500 L1110 460 L1200 460 L1200 700 Z" fill="#B45309" opacity="0.55"/></svg>`
+      },
+      snowy_pines: {
+        name: 'স্নোয়ি পাইনস',
+        bg: 'linear-gradient(180deg, #E0F2FE 0%, #BAE6FD 100%)',
+        text: '#1E3A8A',
+        cardTop: '#8FA7F8',
+        cardBot: '#7B95F2',
+        digit: '#FFFFFF',
+        divider: 'rgba(30,58,138,0.2)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><path d="M0 540 L250 380 L500 520 L760 360 L1020 510 L1200 420 L1200 700 L0 700 Z" fill="#FFFFFF" opacity="0.85"/><path d="M0 600 Q350 550 700 600 T1200 570 L1200 700 L0 700 Z" fill="#93C5FD" opacity="0.6"/></svg>`
+      },
+      midnight_stars: {
+        name: 'মিডনাইট স্টার্স',
+        bg: 'linear-gradient(180deg, #070D1F 0%, #0F172A 100%)',
+        text: '#E2E8F0',
+        cardTop: '#1E293B',
+        cardBot: '#151E2E',
+        digit: '#CBD5E1',
+        divider: 'rgba(0,0,0,0.55)',
+        svg: `<svg viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" class="w-full h-full"><circle cx="1010" cy="140" r="46" fill="#E2E8F0" opacity="0.9"/><circle cx="990" cy="128" r="40" fill="#0B1226"/><circle cx="200" cy="120" r="2.5" fill="#fff" opacity="0.8"/><circle cx="420" cy="95" r="2" fill="#fff" opacity="0.6"/><circle cx="710" cy="150" r="2.5" fill="#fff" opacity="0.7"/><line x1="250" y1="80" x2="360" y2="145" stroke="#fff" stroke-width="2" opacity="0.35"/><path d="M0 560 Q320 510 640 550 T1200 530 L1200 700 L0 700 Z" fill="#091020"/></svg>`
+      }
+    };
+
+    const DARK_THEME_KEYS = new Set(['black_gray', 'moon_forest', 'starry_city', 'winter_snow', 'midnight_stars']);
+    const DEFAULT_SITE_THEME = {
+      name: 'ডিফল্ট (মনোযোগ)',
+      bg: '',
+      cardTop: 'linear-gradient(180deg, #5B52F2 0%, #4F46E5 100%)',
+      cardBot: 'linear-gradient(180deg, #4338CA 0%, #3730A3 100%)',
+      digit: '#FFFFFF',
+      divider: 'rgba(15, 23, 42, 0.32)',
+      svg: ''
+    };
+
+    let currentFsTheme = storage.get('sp_fs_theme', 'black_gray');
+    if (!FS_THEMES[currentFsTheme]) currentFsTheme = 'black_gray';
+    let currentSiteTheme = storage.get('sp_site_theme', 'default_indigo');
+    if (currentSiteTheme !== 'default_indigo' && !FS_THEMES[currentSiteTheme]) currentSiteTheme = 'default_indigo';
+    let activeThemePickerTarget = 'fullscreen'; // 'fullscreen' | 'site'
+
+    const fsOverlay = document.getElementById('focusFullscreenOverlay');
+    const fsScenicBg = document.getElementById('fsScenicBg');
+    const siteScenicBg = document.getElementById('siteScenicBg');
+    const fsThemeModal = document.getElementById('fsThemePickerModal');
+    const fsThemeGrid = document.getElementById('fsThemeGrid');
+    const themePickerTitleText = document.getElementById('themePickerModalTitleText');
+
+    function getSiteThemeStorageKey() {
+      return (state.currentUser && !state.currentUser.isGuest && state.currentUser.id)
+        ? `sp_site_theme_${state.currentUser.id}`
+        : 'sp_site_theme';
+    }
+
+    function applySiteTheme(themeKey, persist = true) {
+      const isLoggedIn = Boolean(state.currentUser && !state.currentUser.isGuest);
+      if (!isLoggedIn) themeKey = 'default_indigo';
+
+      if (themeKey === 'default_indigo' || !FS_THEMES[themeKey]) {
+        currentSiteTheme = 'default_indigo';
+        if (persist && isLoggedIn) storage.set(getSiteThemeStorageKey(), 'default_indigo');
+        document.body.classList.remove('has-site-theme');
+        document.body.style.background = '';
+        document.body.style.removeProperty('--site-card-top');
+        document.body.style.removeProperty('--site-card-bot');
+        document.body.style.removeProperty('--site-digit-color');
+        document.body.style.removeProperty('--site-divider');
+        if (siteScenicBg) siteScenicBg.innerHTML = '';
+        // Restore user's normal dark/light preference
+        if (typeof applyTheme === 'function') applyTheme();
+      } else {
+        const t = FS_THEMES[themeKey];
+        currentSiteTheme = themeKey;
+        if (persist && isLoggedIn) storage.set(getSiteThemeStorageKey(), themeKey);
+        document.body.classList.add('has-site-theme');
+        document.body.style.background = t.bg;
+        document.body.style.setProperty('--site-card-top', t.cardTop);
+        document.body.style.setProperty('--site-card-bot', t.cardBot);
+        document.body.style.setProperty('--site-digit-color', t.digit);
+        document.body.style.setProperty('--site-divider', t.divider);
+        if (siteScenicBg) siteScenicBg.innerHTML = t.svg || '';
+        document.documentElement.classList.toggle('dark', DARK_THEME_KEYS.has(themeKey));
+      }
+
+      const profileThemeLabel = document.getElementById('profileCurrentThemeLabel');
+      if (profileThemeLabel) {
+        profileThemeLabel.textContent = currentSiteTheme === 'default_indigo'
+          ? DEFAULT_SITE_THEME.name
+          : (FS_THEMES[currentSiteTheme]?.name || DEFAULT_SITE_THEME.name);
+      }
+    }
+
+    function syncSiteThemeForUser() {
+      const isLoggedIn = Boolean(state.currentUser && !state.currentUser.isGuest);
+      if (!isLoggedIn) {
+        applySiteTheme('default_indigo', false);
+      } else {
+        const saved = storage.get(getSiteThemeStorageKey(), 'default_indigo');
+        applySiteTheme(saved, false);
+      }
+    }
+
+    function renderFsThemeGrid() {
+      fsThemeGrid.innerHTML = '';
+      const isSiteTarget = activeThemePickerTarget === 'site';
+      const activeKey = isSiteTarget ? currentSiteTheme : currentFsTheme;
+      const entries = isSiteTarget
+        ? [['default_indigo', DEFAULT_SITE_THEME], ...Object.entries(FS_THEMES)]
+        : Object.entries(FS_THEMES);
+
+      entries.forEach(([key, t]) => {
+        const isActive = key === activeKey;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `relative rounded-2xl p-3.5 overflow-hidden border-2 transition text-left flex flex-col items-center justify-center gap-2 min-h-[112px] ${
+          isActive ? 'border-amber-400 ring-2 ring-amber-400/50 shadow-md' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-400'
+        }`;
+        card.style.background = key === 'default_indigo' ? 'linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%)' : t.bg;
+        card.innerHTML = `
+          ${t.svg ? `<div class="absolute inset-0 pointer-events-none opacity-85">${t.svg}</div>` : ''}
+          <div class="relative z-10 flex items-center gap-2">
+            <span class="w-11 h-12 rounded-xl flex items-center justify-center font-extrabold text-xl shadow" style="background: ${t.cardTop}; color: ${t.digit};">25</span>
+            <span class="w-11 h-12 rounded-xl flex items-center justify-center font-extrabold text-xl shadow" style="background: ${t.cardTop}; color: ${t.digit};">00</span>
+          </div>
+          <span class="relative z-10 text-[11px] font-bold px-2 py-0.5 rounded-full bg-black/25 text-white backdrop-blur-sm">${t.name}</span>
+          ${isActive ? '<span class="absolute bottom-2 right-2 z-10 w-5 h-5 rounded-full bg-amber-400 text-slate-900 flex items-center justify-center text-xs font-extrabold">✓</span>' : ''}
+        `;
+        card.addEventListener('click', () => {
+          if (isSiteTarget) {
+            applySiteTheme(key, true);
+            if (key !== 'default_indigo') applyFsTheme(key);
+            showToast(`ওয়েবসাইট থিম "${t.name}" চালু হয়েছে!`, 'success');
+          } else {
+            applyFsTheme(key);
+          }
+          closeFsThemePicker();
+        });
+        fsThemeGrid.appendChild(card);
+      });
+    }
+
+    function applyFsTheme(themeKey) {
+      const t = FS_THEMES[themeKey] || FS_THEMES.black_gray;
+      currentFsTheme = themeKey;
+      storage.set('sp_fs_theme', themeKey);
+      fsOverlay.style.background = t.bg;
+      fsOverlay.style.color = t.text;
+      fsOverlay.style.setProperty('--fs-card-top', t.cardTop);
+      fsOverlay.style.setProperty('--fs-card-bot', t.cardBot);
+      fsOverlay.style.setProperty('--fs-digit-color', t.digit);
+      fsOverlay.style.setProperty('--fs-divider', t.divider);
+      fsScenicBg.innerHTML = t.svg || '';
+      if (activeThemePickerTarget === 'fullscreen') renderFsThemeGrid();
+    }
+    applyFsTheme(currentFsTheme);
+    syncSiteThemeForUser();
+    renderUserHeader();
+
+    function openThemePicker(target = 'fullscreen') {
+      if (target === 'site' && (!state.currentUser || state.currentUser.isGuest)) {
+        showToast('পুরো ওয়েবসাইটের থিম বদলাতে লগইন করুন; গেস্ট মোডে ফুল স্ক্রিনে গিয়ে থিম বদলানো যাবে।');
+        openAuthModal('login');
+        return;
+      }
+      activeThemePickerTarget = target;
+      if (themePickerTitleText) {
+        themePickerTitleText.textContent = target === 'site'
+          ? 'ওয়েবসাইট থিম নির্বাচন করুন'
+          : 'ফুল স্ক্রিন থিম নির্বাচন করুন';
+      }
+      renderFsThemeGrid();
+      fsThemeModal.classList.remove('hidden');
+      fsThemeModal.classList.add('flex');
+    }
+    function closeFsThemePicker() {
+      fsThemeModal.classList.add('hidden');
+      fsThemeModal.classList.remove('flex');
+    }
+
+    document.getElementById('openFsThemePickerBtn').addEventListener('click', () => openThemePicker('fullscreen'));
+    document.getElementById('siteThemeHeaderBtn').addEventListener('click', () => openThemePicker('site'));
+    document.getElementById('openProfileSiteThemeBtn').addEventListener('click', () => {
+      closeAuthModal();
+      openThemePicker('site');
+    });
+    document.getElementById('closeFsThemePickerBtn').addEventListener('click', closeFsThemePicker);
+    fsThemeModal.addEventListener('click', (e) => {
+      if (e.target === fsThemeModal) closeFsThemePicker();
+    });
+
+    function openFocusFullscreen() {
+      fsOverlay.classList.remove('hidden');
+      fsOverlay.classList.add('flex');
+      updateTimerDisplay();
+      try {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function closeFocusFullscreen() {
+      closeFsThemePicker();
+      fsOverlay.classList.add('hidden');
+      fsOverlay.classList.remove('flex');
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('enterFocusFullscreenBtn').addEventListener('click', openFocusFullscreen);
+    document.getElementById('exitFocusFullscreenBtn').addEventListener('click', closeFocusFullscreen);
+    document.getElementById('fsStartPauseBtn').addEventListener('click', () => document.getElementById('startPauseBtn').click());
+    document.getElementById('fsResetBtn').addEventListener('click', () => document.getElementById('resetTimerBtn').click());
+    document.getElementById('fsSaveBtn').addEventListener('click', () => document.getElementById('saveSessionBtn').click());
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!fsThemeModal.classList.contains('hidden')) closeFsThemePicker();
+        else if (!fsOverlay.classList.contains('hidden')) closeFocusFullscreen();
+      }
+    });
+
     // PWA Service Worker & Install Prompt
     let deferredInstallPrompt = null;
     const installAppBtn = document.getElementById('installAppBtn');
