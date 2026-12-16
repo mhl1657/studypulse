@@ -506,7 +506,7 @@
             <span>স্টাডি লিডারবোর্ড</span>
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot shadow-[0_0_8px_rgba(52,211,153,0.9)]" title="লাইভ আপডেট হচ্ছে"></span>
           </h2>
-          <p class="text-indigo-100 text-xs sm:text-sm mt-1">রাত ১২টা থেকে নতুন দিন হিসাব • ৭ দিনে সপ্তাহ • চলতি মাস ও সর্বমোট</p>
+          <p class="text-indigo-100 text-xs sm:text-sm mt-1">রাত ৩টা থেকে নতুন দিন হিসাব • ৭ দিনে সপ্তাহ • চলতি মাস ও সর্বমোট</p>
         </div>
         <div class="flex flex-wrap gap-1.5 bg-black/20 p-1.5 rounded-2xl">
           <button data-lb-period="today" class="lb-period-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition">আজ</button>
@@ -1418,7 +1418,7 @@
     }
 
     function renderTodayStats() {
-      const todayKey = toDateKey(new Date());
+      const todayKey = getStudyDayKey();
       const todaySessions = getSessionsByDate(todayKey);
       const totalSec = getTotalSecondsForDate(todayKey);
       const goalSec = Math.max(1, state.dailyGoalHours * 3600);
@@ -1743,14 +1743,33 @@
     // =========================================================================
     // LEADERBOARD (MIDNIGHT RESET, 7-DAY WEEK, CURRENT MONTH, ALL-TIME + 4S SYNC)
     // =========================================================================
+    function getStudyDayKey(date = new Date()) {
+      const shifted = new Date(date.getTime() - 3 * 3600 * 1000);
+      return toDateKey(shifted);
+    }
+
+    let lastObservedStudyDayKey = getStudyDayKey();
+
+    function checkStudyDayRollover() {
+      const currentKey = getStudyDayKey();
+      if (currentKey !== lastObservedStudyDayKey) {
+        lastObservedStudyDayKey = currentKey;
+        if (state.isRunning && (state.timerMode === 'stopwatch' || state.phase === 'focus')) {
+          showToast('রাত ৩টা বেজেছে — নতুন দিন শুরু! আপনার পড়াশোনা চালু আছে এবং এখন থেকে নতুন দিনের লিডারবোর্ডে সময় যোগ হচ্ছে।', 'info');
+        }
+        renderTodayStats();
+        if (state.activeTab === 'leaderboard') renderLeaderboard();
+      }
+    }
+
     function getWeekStartDateKey() {
-      const d = new Date();
+      const d = new Date(Date.now() - 3 * 3600 * 1000);
       d.setDate(d.getDate() - 6);
       return toDateKey(d);
     }
 
     function computeMyLeaderboardStats() {
-      const todayKey = toDateKey(new Date());
+      const todayKey = getStudyDayKey();
       const weekStartKey = getWeekStartDateKey();
       const monthKey = todayKey.slice(0, 7);
       const liveExtra = (state.isRunning && (state.timerMode === 'stopwatch' || state.phase === 'focus'))
@@ -1839,7 +1858,7 @@
 
     function renderLeaderboard() {
       const headings = {
-        today: 'আজকের সেরা শিক্ষার্থীরা (রাত ১২টা থেকে)',
+        today: 'আজকের সেরা শিক্ষার্থীরা (রাত ৩টা থেকে)',
         week: 'গত ৭ দিনের সেরা শিক্ষার্থীরা',
         month: 'চলতি মাসের সেরা শিক্ষার্থীরা',
         total: 'সর্বমোট পড়াশোনার শীর্ষ তালিকা'
@@ -1862,13 +1881,17 @@
       const sortKey = fieldMap[state.leaderboardPeriod] || 'today_sec';
 
       const sorted = Array.from(map.values())
+        .filter(entry => (entry[sortKey] || 0) > 0)
         .sort((a, b) => (b[sortKey] || 0) - (a[sortKey] || 0));
 
       const listEl = document.getElementById('leaderboardList');
       listEl.innerHTML = '';
 
       if (sorted.length === 0) {
-        listEl.innerHTML = '<div class="text-sm text-slate-400 text-center py-8">এখনো কোনো পড়াশোনার ডেটা নেই।</div>';
+        const emptyMsg = state.leaderboardPeriod === 'today'
+          ? 'আজ এখনো কেউ পড়াশোনা শুরু করেনি। প্রথম হিসেবে টাইমার চালু করুন!'
+          : 'এখনো কোনো পড়াশোনার ডেটা নেই।';
+        listEl.innerHTML = `<div class="text-sm text-slate-400 text-center py-8">${emptyMsg}</div>`;
       } else {
         sorted.forEach((entry, idx) => {
           const rank = idx + 1;
@@ -2779,6 +2802,7 @@
         state.supabasePollTimer = setInterval(pollSupabaseLiveRoom, 5000);
       }
       state.leaderboardPollTimer = setInterval(() => {
+        checkStudyDayRollover();
         if (state.isRunning && (state.timerMode === 'stopwatch' || state.phase === 'focus')) {
           syncLeaderboardToSupabase();
         }
