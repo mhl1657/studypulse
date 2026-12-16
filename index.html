@@ -1107,6 +1107,92 @@
         goalM.value = totalMin % 60;
       }
     }
+    async function hashPassword(pw) {
+      try {
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('monojog:' + String(pw || '')));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        }
+      } catch (e) {}
+      return btoa(unescape(encodeURIComponent('mj:' + String(pw || ''))));
+    }
+
+    function buildCloudAppData() {
+      return {
+        sessions: state.sessions || [],
+        tasks: state.tasks || [],
+        presets: state.presets || DEFAULT_PRESETS,
+        activePresetId: state.activePresetId || 'classic',
+        dailyGoalHours: state.dailyGoalHours || 4
+      };
+    }
+
+    function applyCloudAppData(appData) {
+      if (!appData || typeof appData !== 'object') return;
+      if (Array.isArray(appData.sessions)) {
+        state.sessions = appData.sessions;
+        storage.set(scopedKey('sp_sessions'), state.sessions); syncCloudAppData();
+      }
+      if (Array.isArray(appData.tasks)) {
+        state.tasks = appData.tasks;
+        storage.set(scopedKey('sp_tasks'), state.tasks); syncCloudAppData();
+      }
+      if (Array.isArray(appData.presets) && appData.presets.length) {
+        state.presets = appData.presets;
+        storage.set(scopedKey('sp_presets'), state.presets);
+      }
+      if (appData.activePresetId) {
+        state.activePresetId = appData.activePresetId;
+        storage.set(scopedKey('sp_active_preset'), state.activePresetId);
+      }
+      if (typeof appData.dailyGoalHours === 'number' && appData.dailyGoalHours > 0) {
+        state.dailyGoalHours = appData.dailyGoalHours;
+        storage.set(scopedKey('sp_daily_goal'), state.dailyGoalHours); syncCloudAppData();
+      }
+    }
+
+    async function syncCloudAppData() {
+      if (!state.currentUser || state.currentUser.isGuest) return;
+      const { url, anonKey } = state.supabaseConfig || {};
+      if (!url || !anonKey || !url.startsWith('https://')) return;
+      const base = url.replace(/\/$/, '');
+      const headers = {
+        'apikey': anonKey,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      };
+      if (anonKey.startsWith('eyJ')) headers['Authorization'] = `Bearer ${anonKey}`;
+      try {
+        await fetch(`${base}/rest/v1/user_accounts?on_conflict=user_id`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            user_id: state.currentUser.id,
+            display_name: state.currentUser.name,
+            contact: state.currentUser.email,
+            last_login_at: new Date().toISOString(),
+            app_data: buildCloudAppData()
+          })
+        });
+      } catch (err) {}
+    }
+
+    async function fetchSupabaseAccountByContact(identifier) {
+      const { url, anonKey } = state.supabaseConfig || {};
+      if (!url || !anonKey || !url.startsWith('https://')) return null;
+      const base = url.replace(/\/$/, '');
+      const headers = { 'apikey': anonKey };
+      if (anonKey.startsWith('eyJ')) headers['Authorization'] = `Bearer ${anonKey}`;
+      try {
+        const res = await fetch(`${base}/rest/v1/user_accounts?contact=eq.${encodeURIComponent(identifier)}&select=*&limit=1`, { headers });
+        if (!res.ok) return null;
+        const rows = await res.json();
+        return Array.isArray(rows) && rows.length ? rows[0] : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
     loadUserScopedState();
 
     // =========================================================================
@@ -1415,7 +1501,7 @@
         mode: modeLabel
       };
       state.sessions.unshift(session);
-      storage.set(scopedKey('sp_sessions'), state.sessions);
+      storage.set(scopedKey('sp_sessions'), state.sessions); syncCloudAppData();
       renderTodayStats();
       if (state.activeTab === 'calendar') renderCalendar();
       if (state.activeTab === 'leaderboard') renderLeaderboard();
@@ -1683,7 +1769,7 @@
         cb.className = 'rounded text-indigo-600 focus:ring-indigo-500';
         cb.addEventListener('change', () => {
           task.done = cb.checked;
-          storage.set(scopedKey('sp_tasks'), state.tasks);
+          storage.set(scopedKey('sp_tasks'), state.tasks); syncCloudAppData();
           renderTasks();
         });
         const span = document.createElement('span');
@@ -1697,7 +1783,7 @@
         del.innerHTML = '<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>';
         del.addEventListener('click', () => {
           state.tasks = state.tasks.filter(t => t.id !== task.id);
-          storage.set(scopedKey('sp_tasks'), state.tasks);
+          storage.set(scopedKey('sp_tasks'), state.tasks); syncCloudAppData();
           renderTasks();
         });
 
@@ -1841,7 +1927,7 @@
         delBtn.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
         delBtn.addEventListener('click', () => {
           state.sessions = state.sessions.filter(item => item.id !== s.id);
-          storage.set(scopedKey('sp_sessions'), state.sessions);
+          storage.set(scopedKey('sp_sessions'), state.sessions); syncCloudAppData();
           renderTodayStats();
           renderCalendar();
           showToast('সেশন মুছে ফেলা হয়েছে।');
@@ -2578,7 +2664,7 @@
         return ok ? { valid: true, value: digits, type: 'phone' } : { valid: false };
       }
 
-      async function syncAccountToSupabase(user, isNewSignup = false) {
+      async function syncAccountToSupabase(user, isNewSignup = false, passwordHash = null) {
         if (!user || user.isGuest) return;
         const { url, anonKey } = state.supabaseConfig || {};
         if (!url || !anonKey || !url.startsWith('https://')) return;
@@ -2590,25 +2676,35 @@
         };
         if (anonKey.startsWith('eyJ')) headers['Authorization'] = `Bearer ${anonKey}`;
         const nowIso = new Date().toISOString();
-        const payload = {
+        const basicPayload = {
           user_id: user.id,
           display_name: user.name,
           contact: user.email,
           last_login_at: nowIso
         };
-        if (isNewSignup) payload.created_at = nowIso;
+        if (isNewSignup) basicPayload.created_at = nowIso;
+        const fullPayload = { ...basicPayload, app_data: buildCloudAppData() };
+        if (passwordHash) fullPayload.password_hash = passwordHash;
         try {
-          await fetch(`${base}/rest/v1/user_accounts?on_conflict=user_id`, {
+          const res = await fetch(`${base}/rest/v1/user_accounts?on_conflict=user_id`, {
             method: 'POST',
             headers,
-            body: JSON.stringify(payload)
+            body: JSON.stringify(fullPayload)
           });
+          if (!res.ok) {
+            await fetch(`${base}/rest/v1/user_accounts?on_conflict=user_id`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify(basicPayload)
+            });
+          }
         } catch (err) {}
       }
 
-      document.getElementById('authForm').addEventListener('submit', (e) => {
+      document.getElementById('authForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const errEl = document.getElementById('authErrorMsg');
+        const submitBtn = document.getElementById('authSubmitBtn');
         errEl.classList.add('hidden');
         const parsed = parseIdentifier(document.getElementById('authEmail').value);
         const password = document.getElementById('authPassword').value;
@@ -2620,45 +2716,80 @@
           return;
         }
         const identifier = parsed.value;
+        const origText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'অপেক্ষা করুন...';
 
-        if (state.authMode === 'signup') {
-          if (!name) {
-            errEl.textContent = 'অনুগ্রহ করে আপনার নাম লিখুন।';
-            errEl.classList.remove('hidden');
-            return;
+        try {
+          const pwHash = await hashPassword(password);
+
+          if (state.authMode === 'signup') {
+            if (!name) {
+              errEl.textContent = 'অনুগ্রহ করে আপনার নাম লিখুন।';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            const localExists = state.accounts.find(a => a.email === identifier);
+            const cloudExists = localExists ? null : await fetchSupabaseAccountByContact(identifier);
+            if (localExists || cloudExists) {
+              errEl.textContent = 'এই ইমেইল বা মোবাইল নাম্বার দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন ট্যাবে যান।';
+              errEl.classList.remove('hidden');
+              return;
+            }
+            const newAcc = { id: 'usr_' + Date.now(), name, email: identifier, password, passwordHash: pwHash, isGuest: false };
+            state.accounts.push(newAcc);
+            storage.set('sp_accounts', state.accounts);
+            state.currentUser = { id: newAcc.id, name: newAcc.name, email: newAcc.email, isGuest: false };
+            storage.set('sp_current_user', state.currentUser);
+            loadUserScopedState();
+            refreshAllUserViews();
+            await syncAccountToSupabase(state.currentUser, true, pwHash);
+            closeAuthModal();
+            renderUserHeader();
+            showToast(`স্বাগতম, ${newAcc.name}! আপনার অ্যাকাউন্ট তৈরি হয়েছে।`, 'success');
+          } else {
+            let found = state.accounts.find(a => a.email === identifier && (a.password === password || a.passwordHash === pwHash));
+            const cloudAcc = await fetchSupabaseAccountByContact(identifier);
+
+            if (!found && cloudAcc) {
+              if (cloudAcc.password_hash && cloudAcc.password_hash !== pwHash) {
+                errEl.textContent = 'পাসওয়ার্ড মেলেনি। সঠিক পাসওয়ার্ড দিন।';
+                errEl.classList.remove('hidden');
+                return;
+              }
+              found = {
+                id: cloudAcc.user_id,
+                name: cloudAcc.display_name || identifier,
+                email: cloudAcc.contact || identifier,
+                password,
+                passwordHash: pwHash,
+                isGuest: false
+              };
+              state.accounts.push(found);
+              storage.set('sp_accounts', state.accounts);
+            }
+
+            if (!found) {
+              errEl.textContent = 'ইমেইল/মোবাইল অথবা পাসওয়ার্ড মেলেনি।';
+              errEl.classList.remove('hidden');
+              return;
+            }
+
+            state.currentUser = { id: found.id, name: found.name, email: found.email, isGuest: false };
+            storage.set('sp_current_user', state.currentUser);
+            loadUserScopedState();
+            if (cloudAcc && cloudAcc.app_data) {
+              applyCloudAppData(cloudAcc.app_data);
+            }
+            refreshAllUserViews();
+            await syncAccountToSupabase(state.currentUser, false, pwHash);
+            closeAuthModal();
+            renderUserHeader();
+            showToast(`ফিরে আসায় স্বাগতম, ${found.name}!`, 'success');
           }
-          const exists = state.accounts.find(a => a.email === identifier);
-          if (exists) {
-            errEl.textContent = 'এই ইমেইল বা মোবাইল নাম্বার দিয়ে আগেই অ্যাকাউন্ট খোলা আছে। লগইন ট্যাবে যান।';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          const newAcc = { id: 'usr_' + Date.now(), name, email: identifier, password, isGuest: false };
-          state.accounts.push(newAcc);
-          storage.set('sp_accounts', state.accounts);
-          state.currentUser = { id: newAcc.id, name: newAcc.name, email: newAcc.email, isGuest: false };
-          storage.set('sp_current_user', state.currentUser);
-          loadUserScopedState();
-          refreshAllUserViews();
-          syncAccountToSupabase(state.currentUser, true);
-          closeAuthModal();
-          renderUserHeader();
-          showToast(`স্বাগতম, ${newAcc.name}! আপনার অ্যাকাউন্ট তৈরি হয়েছে।`, 'success');
-        } else {
-          const found = state.accounts.find(a => a.email === identifier && a.password === password);
-          if (!found) {
-            errEl.textContent = 'ইমেইল/মোবাইল অথবা পাসওয়ার্ড মেলেনি।';
-            errEl.classList.remove('hidden');
-            return;
-          }
-          state.currentUser = { id: found.id, name: found.name, email: found.email, isGuest: false };
-          storage.set('sp_current_user', state.currentUser);
-          loadUserScopedState();
-          refreshAllUserViews();
-          syncAccountToSupabase(state.currentUser, false);
-          closeAuthModal();
-          renderUserHeader();
-          showToast(`ফিরে আসায় স্বাগতম, ${found.name}!`, 'success');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = origText;
         }
       });
 
@@ -2824,7 +2955,7 @@
         const text = input.value.trim();
         if (!text) return;
         state.tasks.unshift({ id: 't_' + Date.now(), text, done: false });
-        storage.set(scopedKey('sp_tasks'), state.tasks);
+        storage.set(scopedKey('sp_tasks'), state.tasks); syncCloudAppData();
         input.value = '';
         renderTasks();
       });
@@ -2918,7 +3049,7 @@
           return;
         }
         state.dailyGoalHours = totalMin / 60;
-        storage.set(scopedKey('sp_daily_goal'), state.dailyGoalHours);
+        storage.set(scopedKey('sp_daily_goal'), state.dailyGoalHours); syncCloudAppData();
         syncGoalInputs();
         renderTodayStats();
         showToast(`দৈনিক লক্ষ্য ${formatGoalText(state.dailyGoalHours)} সেট করা হয়েছে।`, 'success');
