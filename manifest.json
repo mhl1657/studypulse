@@ -1,6 +1,6 @@
 {
-  "name": "Monojog — পড়ালেখা ট্র্যাকার ও লাইভ রুম",
-  "short_name": "Monojog",
+  "name": "Nibishto — পড়ালেখা ট্র্যাকার ও লাইভ রুম",
+  "short_name": "Nibishto",
   "description": "ফ্লিপ-ক্লক পোমোডোরো টাইমার, লাইভ স্টাডি রুম, লিডারবোর্ড ও PDF রিপোর্ট ট্র্যাকার।",
   "start_url": "./index.html",
   "scope": "./",
