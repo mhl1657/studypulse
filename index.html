@@ -111,6 +111,24 @@
     .live-dot {
       animation: pulseDot 1.6s infinite ease-in-out;
     }
+    .nibishto-progress-fill {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(90deg, #4338CA 0%, #3B82F6 55%, #38BDF8 100%);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.42);
+    }
+    @keyframes progressShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .nibishto-progress-fill.is-running::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
+      animation: progressShimmer 1.8s infinite linear;
+      pointer-events: none;
+    }
     #focusFullscreenOverlay .flip-unit {
       box-shadow: var(--fs-card-shadow, 0 16px 36px -10px rgba(0,0,0,0.35));
     }
@@ -268,7 +286,7 @@
           </div>
 
           <!-- Flip Clock Display -->
-          <div class="w-full max-w-md flex flex-col items-center mb-4">
+          <div class="w-full flex flex-col items-center mb-4">
             <span id="timerPhaseLabel" class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-2">ফোকাস সেশন</span>
             <div id="timerDisplay" class="flex items-center justify-center gap-2.5 sm:gap-3.5 select-none">
               <!-- Hours Card (shown only when >= 1 hour) -->
@@ -296,9 +314,9 @@
             </div>
 
             <!-- Linear Loading / Progress Bar Below Flip Clock -->
-            <div class="w-full max-w-xs sm:max-w-sm mt-3.5">
-              <div class="w-full h-4 bg-slate-200/90 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 shadow-inner">
-                <div id="timerProgressBar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background: linear-gradient(90deg, #4338ca 0%, #3b82f6 55%, #bfdbfe 85%, #ffffff 100%); box-shadow: 0 0 10px rgba(59, 130, 246, 0.35);"></div>
+            <div class="w-full mt-4">
+              <div class="relative w-full h-4 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 shadow-inner">
+                <div id="timerProgressBar" class="nibishto-progress-fill h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
               </div>
               <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-1.5">
                 <span id="timerSubStatus">শুরু করতে প্রস্তুত</span>
@@ -368,8 +386,11 @@
                 <span class="text-slate-500 dark:text-slate-400">দৈনিক লক্ষ্য (<span id="dailyGoalLabel">4 ঘণ্টা</span>)</span>
                 <span id="dailyGoalPercent" class="font-semibold text-indigo-600 dark:text-indigo-400">0%</span>
               </div>
-              <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 shadow-inner">
-                <div id="dailyGoalBar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: linear-gradient(90deg, #4f46e5 0%, #3b82f6 65%, #dbeafe 100%);"></div>
+              <div class="relative w-full h-4 bg-slate-200/80 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 shadow-inner">
+                <div id="dailyGoalBar" class="nibishto-progress-fill h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
+                <span class="pointer-events-none absolute top-0.5 bottom-0.5 w-px bg-white/70 dark:bg-slate-900/60" style="left: 25%;"></span>
+                <span class="pointer-events-none absolute top-0.5 bottom-0.5 w-px bg-white/70 dark:bg-slate-900/60" style="left: 50%;"></span>
+                <span class="pointer-events-none absolute top-0.5 bottom-0.5 w-px bg-white/70 dark:bg-slate-900/60" style="left: 75%;"></span>
               </div>
             </div>
           </div>
@@ -909,7 +930,7 @@
       <!-- Progress Bar & Percentage -->
       <div class="w-full max-w-md sm:max-w-lg mt-7">
         <div class="w-full h-4 sm:h-5 bg-black/15 rounded-full overflow-hidden p-0.5 shadow-inner border border-white/15">
-          <div id="fsTimerProgressBar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background: linear-gradient(90deg, #4338ca 0%, #3b82f6 55%, #bfdbfe 85%, #ffffff 100%); box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);"></div>
+          <div id="fsTimerProgressBar" class="nibishto-progress-fill h-full rounded-full transition-all duration-500" style="width: 0%;"></div>
         </div>
         <div class="flex items-center justify-between text-xs sm:text-sm mt-2 font-medium opacity-90">
           <span id="fsTimerSubStatus">শুরু করতে প্রস্তুত</span>
@@ -1042,6 +1063,9 @@
       elapsedFocusSeconds: 0, // tracks actual focus seconds in current run
       isRunning: false,
       timerInterval: null,
+      runStartTs: null,
+      runBaseRemaining: 0,
+      runBaseElapsedFocus: 0,
       sessions: storage.get('sp_sessions', []), // { id, dateKey, startedAt, durationSec, subject, mode }
       tasks: storage.get('sp_tasks', []), // { id, text, done }
       dailyGoalHours: storage.get('sp_daily_goal', 4),
@@ -1404,6 +1428,80 @@
       return state.presets.find(p => p.id === state.activePresetId) || state.presets[0];
     }
 
+    function saveActiveTimerSnapshot() {
+      if (!state.isRunning || !state.runStartTs) {
+        try { localStorage.removeItem('sp_active_timer'); } catch (e) {}
+        return;
+      }
+      storage.set('sp_active_timer', {
+        runStartTs: state.runStartTs,
+        runBaseRemaining: state.runBaseRemaining,
+        runBaseElapsedFocus: state.runBaseElapsedFocus,
+        timerMode: state.timerMode,
+        phase: state.phase,
+        totalPhaseSeconds: state.totalPhaseSeconds,
+        scopeKey: typeof getUserScopeKey === 'function' ? getUserScopeKey() : 'guest'
+      });
+    }
+
+    function syncTimerFromClock() {
+      if (!state.isRunning || !state.runStartTs) return false;
+      const deltaSec = Math.max(0, Math.floor((Date.now() - state.runStartTs) / 1000));
+      if (state.timerMode === 'stopwatch') {
+        const nextRem = state.runBaseRemaining + deltaSec;
+        if (nextRem === state.remainingSeconds) return false;
+        state.remainingSeconds = nextRem;
+        state.elapsedFocusSeconds = state.runBaseElapsedFocus + deltaSec;
+        renderTimerUI();
+        return true;
+      } else {
+        const nextRem = Math.max(0, state.runBaseRemaining - deltaSec);
+        const appliedDelta = state.runBaseRemaining - nextRem;
+        state.remainingSeconds = nextRem;
+        if (state.phase === 'focus') {
+          state.elapsedFocusSeconds = state.runBaseElapsedFocus + appliedDelta;
+        }
+        if (state.remainingSeconds <= 0) {
+          stopTimerInterval();
+          playChime();
+          if (state.phase === 'focus' && state.elapsedFocusSeconds > 0) {
+            recordStudySession(state.elapsedFocusSeconds, 'পোমোডোরো');
+            state.elapsedFocusSeconds = 0;
+            showToast('ফোকাস সেশন সম্পন্ন হয়েছে! এবার একটু ব্রেক নিন।', 'success');
+            loadPhase('shortBreak');
+          } else {
+            showToast('ব্রেক শেষ! নতুন ফোকাস সেশন শুরু করতে পারেন।', 'info');
+            loadPhase('focus');
+          }
+          return true;
+        }
+        renderTimerUI();
+        return true;
+      }
+    }
+
+    function startTimerTickLoop() {
+      if (state.timerInterval) clearInterval(state.timerInterval);
+      state.timerInterval = setInterval(syncTimerFromClock, 250);
+    }
+
+    function restoreActiveTimerIfAny() {
+      const snap = storage.get('sp_active_timer', null);
+      if (!snap || !snap.runStartTs) return;
+      const curScope = typeof getUserScopeKey === 'function' ? getUserScopeKey() : 'guest';
+      if (snap.scopeKey && snap.scopeKey !== curScope) return;
+      state.timerMode = snap.timerMode || 'pomodoro';
+      state.phase = snap.phase || 'focus';
+      state.totalPhaseSeconds = snap.totalPhaseSeconds || 3600;
+      state.runStartTs = Number(snap.runStartTs);
+      state.runBaseRemaining = Number(snap.runBaseRemaining) || 0;
+      state.runBaseElapsedFocus = Number(snap.runBaseElapsedFocus) || 0;
+      state.isRunning = true;
+      startTimerTickLoop();
+      syncTimerFromClock();
+      renderTimerUI();
+    }
+
     function loadPhase(phaseName) {
       stopTimerInterval();
       state.phase = phaseName;
@@ -1421,11 +1519,27 @@
     }
 
     function stopTimerInterval() {
+      if (state.isRunning && state.runStartTs) {
+        const deltaSec = Math.max(0, Math.floor((Date.now() - state.runStartTs) / 1000));
+        if (state.timerMode === 'stopwatch') {
+          state.remainingSeconds = state.runBaseRemaining + deltaSec;
+          state.elapsedFocusSeconds = state.runBaseElapsedFocus + deltaSec;
+        } else {
+          const nextRem = Math.max(0, state.runBaseRemaining - deltaSec);
+          const appliedDelta = state.runBaseRemaining - nextRem;
+          state.remainingSeconds = nextRem;
+          if (state.phase === 'focus') {
+            state.elapsedFocusSeconds = state.runBaseElapsedFocus + appliedDelta;
+          }
+        }
+      }
       if (state.timerInterval) {
         clearInterval(state.timerInterval);
         state.timerInterval = null;
       }
       state.isRunning = false;
+      state.runStartTs = null;
+      try { localStorage.removeItem('sp_active_timer'); } catch (e) {}
     }
 
     function toggleTimer() {
@@ -1440,6 +1554,10 @@
       }
       ensureAudioCtx();
       state.isRunning = true;
+      state.runStartTs = Date.now();
+      state.runBaseRemaining = state.remainingSeconds;
+      state.runBaseElapsedFocus = state.elapsedFocusSeconds;
+      saveActiveTimerSnapshot();
 
       // Auto-join Live Room if logged in and autoLiveToggle is checked
       if (state.currentUser && !state.currentUser.isGuest && document.getElementById('autoLiveToggle').checked) {
@@ -1452,36 +1570,15 @@
         }
       }
 
-      state.timerInterval = setInterval(() => {
-        if (state.timerMode === 'stopwatch') {
-          state.remainingSeconds += 1;
-          state.elapsedFocusSeconds += 1;
-        } else {
-          if (state.remainingSeconds > 0) {
-            state.remainingSeconds -= 1;
-            if (state.phase === 'focus') {
-              state.elapsedFocusSeconds += 1;
-            }
-          }
-          if (state.remainingSeconds <= 0) {
-            stopTimerInterval();
-            playChime();
-            if (state.phase === 'focus' && state.elapsedFocusSeconds > 0) {
-              recordStudySession(state.elapsedFocusSeconds, 'পোমোডোরো');
-              state.elapsedFocusSeconds = 0;
-              showToast('ফোকাস সেশন সম্পন্ন হয়েছে! এবার একটু ব্রেক নিন।', 'success');
-              loadPhase('shortBreak');
-            } else {
-              showToast('ব্রেক শেষ! নতুন ফোকাস সেশন শুরু করতে পারেন।', 'info');
-              loadPhase('focus');
-            }
-            return;
-          }
-        }
-        renderTimerUI();
-      }, 1000);
+      startTimerTickLoop();
       renderTimerUI();
     }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncTimerFromClock();
+    });
+    window.addEventListener('pageshow', syncTimerFromClock);
+    window.addEventListener('focus', syncTimerFromClock);
 
     function recordStudySession(durationSec, modeLabel, customDateKey = null, customSubject = null) {
       if (durationSec < 5) {
@@ -1640,7 +1737,9 @@
       } else {
         pct = Math.round(((state.remainingSeconds % 60) / 60) * 100);
       }
-      document.getElementById('timerProgressBar').style.width = `${pct}%`;
+      const mainProgBar = document.getElementById('timerProgressBar');
+      mainProgBar.style.width = `${pct}%`;
+      mainProgBar.classList.toggle('is-running', Boolean(state.isRunning));
       document.getElementById('timerProgressPct').textContent = `${pct}%`;
 
       // Sync Fullscreen Focus Overlay if present
@@ -1653,7 +1752,9 @@
         updateFlipUnit('fsFlipSecondsUnit', String(secs).padStart(2, '0'), 'text-7xl sm:text-8xl md:text-9xl');
         document.getElementById('fsPhaseLabel').textContent = isPomo ? phaseNames[state.phase] : 'ফ্রি স্টাডি স্টপওয়াচ';
         document.getElementById('fsTimerSubStatus').textContent = document.getElementById('timerSubStatus').textContent;
-        document.getElementById('fsTimerProgressBar').style.width = `${pct}%`;
+        const fsProgBar = document.getElementById('fsTimerProgressBar');
+        fsProgBar.style.width = `${pct}%`;
+        fsProgBar.classList.toggle('is-running', Boolean(state.isRunning));
         document.getElementById('fsTimerProgressPct').textContent = `${pct}%`;
         const subjVal = (document.getElementById('subjectInput').value || '').trim();
         const fsSubjBadge = document.getElementById('fsSubjectBadge');
@@ -3190,6 +3291,7 @@
       document.getElementById('pdfDateInput').value = toDateKey(new Date());
       initEventListeners();
       loadPhase('focus');
+      restoreActiveTimerIfAny();
       renderPresets();
       renderSoundButtons();
       renderTodayStats();
