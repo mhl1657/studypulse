@@ -1,13 +1,13 @@
 {
-  "name": "Nibishto — পড়ালেখা ট্র্যাকার ও লাইভ রুম",
+  "name": "Nibishto — পড়ালেখা, ফোকাস ও হ্যাবিট ট্র্যাকার",
   "short_name": "Nibishto",
-  "description": "ফ্লিপ-ক্লক পোমোডোরো টাইমার, লাইভ স্টাডি রুম, লিডারবোর্ড ও PDF রিপোর্ট ট্র্যাকার।",
+  "description": "ফ্লিপ-ক্লক টাইমার, হ্যাবিট ও জীবন-বৃক্ষ, লাইভ স্টাডি রুম, লিডারবোর্ড ও PDF রিপোর্ট ট্র্যাকার।",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F7F8FA",
-  "theme_color": "#4F46E5",
+  "background_color": "#F5F3EC",
+  "theme_color": "#059669",
   "lang": "bn",
   "icons": [
     {
