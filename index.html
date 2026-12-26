@@ -496,10 +496,7 @@
             <span>কোনো তারিখে ক্লিক করে রিপোর্ট ও বিস্তারিত দেখুন</span>
             <div class="flex items-center gap-1.5">
               <span>কম</span>
-              <span class="w-3.5 h-3.5 rounded-full bg-indigo-100 dark:bg-indigo-950 border border-indigo-200 dark:border-indigo-800" title="১ ঘণ্টার কম"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-indigo-300 dark:bg-indigo-800" title="১ - ২.৫ ঘণ্টা"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-indigo-500" title="২.৫ - ৪ ঘণ্টা"></span>
-              <span class="w-3.5 h-3.5 rounded-full bg-indigo-700" title="৪+ ঘণ্টা"></span>
+              <span id="calLegendBar" class="inline-block w-24 sm:w-28 h-3 rounded-full border border-emerald-300/70 dark:border-emerald-700/70 bg-gradient-to-r from-[#E0F8EC] via-[#34D399] to-[#047857] dark:from-[#0E2F26] dark:via-[#059669] dark:to-[#10B981]" title="১% থেকে ১০০% স্মুথ কালার স্কেল"></span>
               <span>বেশি</span>
             </div>
           </div>
@@ -1636,6 +1633,7 @@
         document.documentElement.classList.remove('dark');
       }
       storage.set('sp_theme', state.theme);
+      if (typeof renderCalendar === 'function') renderCalendar();
     }
 
     function switchTab(tabName) {
@@ -2235,33 +2233,55 @@
         grid.appendChild(empty);
       }
 
+      const dayTotals = [];
+      let maxSecInMonth = 0;
       for (let day = 1; day <= daysInMonth; day++) {
-        const dateObj = new Date(year, month, day);
-        const key = toDateKey(dateObj);
+        const key = toDateKey(new Date(year, month, day));
         const sec = getTotalSecondsForDate(key);
+        dayTotals.push({ day, key, sec });
+        if (sec > maxSecInMonth) maxSecInMonth = sec;
+      }
+      const goalSec = Math.max(3600, Math.round((state.dailyGoalHours || 4) * 3600));
+      const topSec = Math.max(maxSecInMonth, goalSec);
+      const isDark = document.documentElement.classList.contains('dark');
+      const lgBar = document.getElementById('calLegendBar');
+      if (lgBar) lgBar.title = `০ মিনিট থেকে ${formatBnDuration(topSec)} (স্মুথ কালার স্কেল)`;
+
+      for (const { day, key, sec } of dayTotals) {
         const isSelected = key === state.selectedDateKey;
         const isToday = key === todayKey;
+        const ratio = topSec > 0 ? Math.min(1, Math.max(0, sec / topSec)) : 0;
 
         let cellBgClass = 'bg-slate-50 dark:bg-slate-800/40 border-slate-100 dark:border-slate-800/70 hover:bg-slate-100/80 dark:hover:bg-slate-800/70';
         let numTextClass = 'text-slate-700 dark:text-slate-200';
         let durTextClass = 'text-slate-400/80 dark:text-slate-500';
+        let cellInlineBg = '';
+        let cellInlineBorder = '';
 
-        if (sec >= 3600 * 4) {
-          cellBgClass = 'bg-indigo-700 border-indigo-700 hover:bg-indigo-800 shadow-sm';
-          numTextClass = 'text-white';
-          durTextClass = 'text-indigo-50';
-        } else if (sec >= 3600 * 2.5) {
-          cellBgClass = 'bg-indigo-500 border-indigo-500 hover:bg-indigo-600 shadow-sm';
-          numTextClass = 'text-white';
-          durTextClass = 'text-indigo-50';
-        } else if (sec >= 3600) {
-          cellBgClass = 'bg-indigo-300 dark:bg-indigo-800 border-indigo-300 dark:border-indigo-700 hover:bg-indigo-400/80';
-          numTextClass = 'text-indigo-950 dark:text-white';
-          durTextClass = 'text-indigo-950/90 dark:text-indigo-100';
-        } else if (sec > 0) {
-          cellBgClass = 'bg-indigo-100 dark:bg-indigo-950/70 border-indigo-200 dark:border-indigo-800 hover:bg-indigo-200/70';
-          numTextClass = 'text-indigo-900 dark:text-indigo-100';
-          durTextClass = 'text-indigo-800 dark:text-indigo-200';
+        if (sec > 0) {
+          cellBgClass = 'hover:brightness-95 dark:hover:brightness-110 shadow-sm';
+          if (isDark) {
+            const h = (158 + ratio * 5).toFixed(1);
+            const s = (44 + ratio * 42).toFixed(1);
+            const l = (16 + ratio * 24).toFixed(1);
+            cellInlineBg = `hsl(${h}, ${s}%, ${l}%)`;
+            cellInlineBorder = `hsl(${h}, ${s}%, ${Math.min(55, parseFloat(l) + 9).toFixed(1)}%)`;
+            numTextClass = 'text-emerald-50';
+            durTextClass = 'text-emerald-100/90';
+          } else {
+            const h = (152 + ratio * 11).toFixed(1);
+            const s = (68 + ratio * 24).toFixed(1);
+            const l = (93 - ratio * 69).toFixed(1);
+            cellInlineBg = `hsl(${h}, ${s}%, ${l}%)`;
+            cellInlineBorder = `hsl(${h}, ${s}%, ${Math.max(18, parseFloat(l) - 8).toFixed(1)}%)`;
+            if (parseFloat(l) <= 52) {
+              numTextClass = 'text-white';
+              durTextClass = 'text-emerald-50';
+            } else {
+              numTextClass = 'text-emerald-950';
+              durTextClass = 'text-emerald-900';
+            }
+          }
         }
 
         const cell = document.createElement('button');
@@ -2269,6 +2289,10 @@
           ? 'ring-2 ring-indigo-600 dark:ring-indigo-400 ring-offset-1 dark:ring-offset-slate-900'
           : (isToday ? 'ring-1 ring-indigo-400/70' : '');
         cell.className = `h-16 sm:h-20 p-1.5 rounded-xl flex flex-col items-center justify-between text-center transition border ${cellBgClass} ${ringClass}`;
+        if (cellInlineBg) {
+          cell.style.backgroundColor = cellInlineBg;
+          cell.style.borderColor = cellInlineBorder;
+        }
 
         const numEl = document.createElement('span');
         numEl.className = `w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-xs sm:text-sm font-extrabold transition ${numTextClass}`;
