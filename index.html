@@ -4377,13 +4377,88 @@
       }
       showToast('Nibishto অ্যাপ সফলভাবে ইনস্টল হয়েছে!', 'success');
     });
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    if (location.protocol.startsWith('http')) {
+      let updateBannerShown = false;
+      let waitingSw = null;
+      let baselineVersionSig = null;
+      let lastVersionCheckTs = 0;
+
+      function showAppUpdateBanner() {
+        if (updateBannerShown || document.getElementById('nibishtoUpdateBanner')) return;
+        updateBannerShown = true;
+        const bar = document.createElement('div');
+        bar.id = 'nibishtoUpdateBanner';
+        bar.className = 'fixed bottom-20 sm:bottom-5 left-1/2 -translate-x-1/2 z-[95] flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-emerald-950/95 dark:bg-emerald-900/95 text-white shadow-2xl border border-emerald-500/40 backdrop-blur-md max-w-[92vw]';
+        bar.innerHTML = `
+          <span class="text-xs sm:text-sm font-semibold whitespace-nowrap">✨ নিবিষ্টর নতুন আপডেট এসেছে</span>
+          <button id="nibishtoApplyUpdateBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 text-xs font-bold transition whitespace-nowrap">আপডেট করুন</button>
+          <button id="nibishtoDismissUpdateBtn" type="button" aria-label="বন্ধ করুন" class="p-1 rounded-lg text-emerald-200 hover:text-white hover:bg-white/10 transition text-xs leading-none">✕</button>
+        `;
+        document.body.appendChild(bar);
+        document.getElementById('nibishtoDismissUpdateBtn')?.addEventListener('click', () => {
+          bar.remove();
+        });
+        document.getElementById('nibishtoApplyUpdateBtn')?.addEventListener('click', async () => {
+          const btn = document.getElementById('nibishtoApplyUpdateBtn');
+          if (btn) { btn.disabled = true; btn.textContent = 'আপডেট হচ্ছে...'; }
+          try {
+            if (waitingSw) waitingSw.postMessage({ type: 'SKIP_WAITING' });
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map((k) => caches.delete(k)));
+            }
+          } catch (e) {}
+          window.location.reload();
+        });
+      }
+
+      async function checkHtmlVersionUpdate(isInitial = false) {
+        const now = Date.now();
+        if (!isInitial && now - lastVersionCheckTs < 180000) return;
+        lastVersionCheckTs = now;
+        try {
+          const res = await fetch('./index.html?_v=' + now, { method: 'HEAD', cache: 'no-store' });
+          if (!res.ok) return;
+          const sig = res.headers.get('etag') || res.headers.get('last-modified') || res.headers.get('content-length');
+          if (!sig) return;
+          if (isInitial || !baselineVersionSig) {
+            baselineVersionSig = sig;
+          } else if (sig !== baselineVersionSig) {
+            showAppUpdateBanner();
+          }
+        } catch (e) {}
+      }
+
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+        checkHtmlVersionUpdate(true);
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
+            if (reg.waiting) {
+              waitingSw = reg.waiting;
+              showAppUpdateBanner();
+            }
+            reg.addEventListener('updatefound', () => {
+              const newWorker = reg.installing;
+              if (!newWorker) return;
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  waitingSw = newWorker;
+                  showAppUpdateBanner();
+                }
+              });
+            });
+            document.addEventListener('visibilitychange', () => {
+              if (document.visibilityState === 'visible') {
+                reg.update().catch(() => {});
+                checkHtmlVersionUpdate(false);
+              }
+            });
+          }).catch(() => {});
+        } else {
           document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') reg.update().catch(() => {});
+            if (document.visibilityState === 'visible') checkHtmlVersionUpdate(false);
           });
-        }).catch(() => {});
+        }
       });
     }
 
